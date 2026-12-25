@@ -39,6 +39,7 @@ Everything is available in English and Russian.
 | `none`, `wait`, `ask_human` | always |
 
 - The cause has to fit the fix: `mark_paid` goes with `webhook_lost` or `signature_rejected`, `refund` with `paid_twice` or `paid_after_cancel`, `mark_refunded` with `refund_not_synced`, `mark_failed` with `customer_did_not_pay` or `declined`.
+- The cause also has to fit the facts, because a person reads it before the click. `customer_did_not_pay` needs `expired` from DemoPay and `declined` needs `declined`. `paid_after_cancel` needs the cancelled invoice and `paid_twice` needs the other payment. For `mark_paid` the rules do not compare the two causes: the fix is the same, and which of them it was is in the evidence.
 - If a check fails, the agent gets the reason and may answer again, at most twice. After that the run ends with `checks_failed` and shows no verdict.
 - Limits for one run: 10 turns, 18 tool calls, 90 seconds.
 
@@ -46,9 +47,10 @@ Everything is available in English and Russian.
 
 1. The proposal belongs to the visitor's sandbox and is still `waiting`. Otherwise nothing happens and the current state is returned. A second click, a repeated request or two tabs never apply a fix twice.
 2. The server asks DemoPay again and checks the same rules on the fresh answer. If something changed, the proposal becomes `blocked` with an explanation and no data changes.
-3. If DemoPay does not answer, the proposal stays `waiting` and the person is told that nothing has changed.
+3. If DemoPay does not answer, the proposal stays `waiting`, and the person is told that nothing has changed and that they can confirm again.
 4. The change is written in one transaction together with a row in the audit table. A unique index allows only one applied fix of a kind for a payment.
 5. `refund` is sent to DemoPay with an idempotency key equal to the proposal id, so a retry after a timeout cannot refund twice.
+6. If the refund was sent and the answer was lost, nobody knows yet if the money went back, and the person is told exactly that. The proposal stays `waiting` and cannot be rejected any more. The next Confirm repeats the same key and finds out.
 
 After a fix the ticket is `fixed` and cannot be investigated again until the visitor resets the demo.
 
@@ -58,10 +60,14 @@ One TypeScript package, Node 22. The server runs from the sources (Node strips t
 
 ```
 shared/types.ts        the contract between the server and the web app
+shared/money.ts        how an amount is written, the same on both sides
+server/contract.ts     the contract between the parts of the server
 server/index.ts        starts everything
 server/config.ts       environment variables, all optional
 server/app.ts          Express app: routes, cookies, limits, headers, static files
-server/sandbox.ts      one private copy of the demo per visitor
+server/limits.ts       how many runs and copies one visitor and one address may start
+server/sandbox.ts      one private copy of the demo per visitor, and the runs in it
+server/shop.ts         one visitor's shop: puts the data, the tools and the fixes together
 server/db.ts           schema and queries
 server/seed.ts         the demo data of section 7
 server/clock.ts        the demo clock
@@ -73,8 +79,9 @@ server/gatewayClient.ts  signed requests to DemoPay, timeouts, one retry for rea
 server/agent/loop.ts   turns, limits, events
 server/agent/tools.ts  the seven tools and their JSON schemas
 server/agent/prompt.ts the system prompt
+server/agent/finish.ts the words and the shape of a verdict: JSON schema, parser, vocabulary for the prompt
 server/agent/checks.ts evidence, policy, reply
-server/agent/models/   anthropic.ts, claudeCli.ts, recorded.ts behind one interface
+server/agent/models/   anthropic.ts, claudeCli.ts, recorded.ts behind one interface, index.ts chooses
 web/                   React app
 recordings/            what the model decided, one file per ticket and language
 evals/                 cases with expected answers, runner, a rules-only baseline, results
@@ -85,17 +92,30 @@ test/                  unit and API tests, test/e2e for the browser
 
 **Three sources of the model's decisions behind one interface.** The loop asks "what next?" and gets a list of tool calls.
 
-- `recorded` (default): plays back what the model decided earlier. Only the decisions are recorded. The tools, the checks and the fix run for real against the visitor's data, so a recording cannot fake a result: if the data is different, the checks fail. The page says that it is a recording, which model made it and when.
-- `anthropic`: the official SDK, used only when `ANTHROPIC_API_KEY` is set. It has a daily limit of runs.
+- `recorded` (default, even if an API key is set): plays back what the model decided earlier. Only the decisions are recorded. The tools, the checks and the fix run for real against the visitor's data, so a recording cannot fake a result: if the data is different, the checks fail. The page says that it is a recording, which model made it and when.
+- `anthropic`: the official SDK, used only with `AGENT_SOURCE=anthropic` and `ANTHROPIC_API_KEY`. It has a daily limit of runs.
 - `claude-cli`: calls a locally installed Claude Code with a JSON schema. For development, for making recordings and for evals. It is never used by a deployed server.
 
-**A sandbox per visitor.** A random id in an httpOnly cookie. Each sandbox has its own in-memory SQLite database with our side and its own DemoPay data. It is deleted after an hour without requests. At most 200 sandboxes, the oldest one goes first.
+**A sandbox per visitor.** A random id in an httpOnly cookie. Each sandbox has its own in-memory SQLite database with our side and its own DemoPay data. It is deleted after an hour without requests. At most 200 sandboxes, the one used longest ago goes first. "Start over" gives the same visitor a new copy of the data.
 
-**DemoPay is a real HTTP boundary.** It listens on 127.0.0.1 on its own port. Requests are signed with HMAC-SHA256 over the timestamp, the method, the path and the body, the signature is compared in constant time and requests older than five minutes are refused. Timeouts are real: for one payment it never answers. The merchant id in the request is the sandbox id.
+**DemoPay is a real HTTP boundary.** It listens on 127.0.0.1 on its own port. Requests are signed with HMAC-SHA256 over the timestamp, the merchant id, the method, the path and the body, the signature is compared in constant time and requests older than five minutes are refused. Timeouts are real: for one payment it never answers. Every copy of the data is a merchant of its own with a random id, so a late request of an old copy cannot touch the new one.
 
-**The demo clock** starts at `2026-12-23T15:10:00Z` when a sandbox is created and then runs at normal speed. All times are UTC.
+**The demo clock** starts at `2026-12-23T15:10:00Z` when a sandbox is created and then runs at normal speed. All times are UTC. The agent is told the present time of the demo.
 
-**Limits.** One active run per sandbox, 30 runs per hour per sandbox, 60 per hour per IP address. With a live model there is also `LIVE_RUNS_PER_DAY` (50 by default) for the whole server.
+**Limits.** One active run per sandbox, 30 runs per hour per sandbox, 60 per hour per IP address. One address may open 40 sandboxes per hour, otherwise a script without cookies could push out all other visitors. With a live model there is also `LIVE_RUNS_PER_DAY` (50 by default) for the whole server.
+
+**Environment.** Everything is optional, and a wrong value stops the start.
+
+| Variable | Default | What it does |
+|---|---|---|
+| `HOST`, `PORT` | `127.0.0.1`, `22140` | where the server listens |
+| `NODE_ENV` | | `production` makes the cookie HTTPS only and forbids `claude-cli` |
+| `TRUST_PROXY` | none | how many proxies stand in front, or their addresses. Without it all visitors behind a proxy share one address |
+| `AGENT_SOURCE` | `recorded` | `recorded`, `anthropic` or `claude-cli` |
+| `AGENT_MODEL`, `AGENT_EFFORT` | `claude-opus-5-6`, `medium` | for a live model |
+| `ANTHROPIC_API_KEY` | | for `anthropic` |
+| `LIVE_RUNS_PER_DAY` | `50` | for a live model, for the whole server |
+| `REPO_URL` | | https address of the source code, shown at the bottom of the page |
 
 **Security.** Content Security Policy without inline scripts, no third-party requests at all (fonts are served from here), JSON bodies up to 10 KB, POST only from the same origin, no HTML from data. Errors never show a stack trace.
 
@@ -113,7 +133,7 @@ All return `{ ok, data, facts, lines, summary }`. Only `data` goes to the model,
 | `get_delivery_attempts` | `paymentId` | how DemoPay tried to deliver callbacks to us and what our server answered |
 | `find_same_symptom` | `paymentId` | other payments that failed in the same way at about the same time, without names |
 
-Tools other than `read_app_log` and `find_same_symptom` refuse a payment of another customer: "This payment belongs to another customer."
+Every tool with a `paymentId` refuses a payment of another customer: "This payment belongs to another customer." `find_same_symptom` returns ids of such payments, but it can only be asked about the customer's own one.
 
 ## 7. The demo data
 
@@ -158,8 +178,10 @@ The tool itself is the first screen. No landing page before it.
 - **Header**: the headline, one sentence, language switch, "Start over".
 - **Tickets**: name, subject, state. Works with the keyboard.
 - **The case**: the customer's message and the timeline with two lanes. Before the investigation it shows only what support already knows. During the run facts appear in time order. A failed delivery is an arrow that does not arrive.
+- A ticket without a recording says so and names the tickets that have one. It is not an error of the visitor.
 - **The receipt**: printed line by line while the agent works, monospaced, with dotted leaders. Then the three checks made by code. Then the verdict as the total, the evidence, the proposal with **Confirm** and **Reject**, the draft reply with **Copy**. After confirmation a stamp.
 - Pressing a piece of evidence highlights it on the timeline.
+- A fact stands on the timeline at the moment when it became true. After a fix the new state of a record is added, and the old one stays, because the evidence is about it.
 - **Below**: how it works, what is real and what is recorded, results of the evals, limits.
 
 It has to work at 360 px, with the keyboard, with a screen reader and with reduced motion. No third-party requests.

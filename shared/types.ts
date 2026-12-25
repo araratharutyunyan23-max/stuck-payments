@@ -34,6 +34,7 @@ export interface TimelineEntry {
   title: Localized; // one short line; raw app log lines stay in English in both languages
   tone: 'neutral' | 'good' | 'bad';
   paymentId: string | null;
+  httpStatus?: number | null; // only for delivery_attempt: what our server answered, null if it did not answer in time
 }
 
 /* ---------- tickets ---------- */
@@ -145,7 +146,14 @@ export interface VerdictEvent {
 
 export interface RunFailedEvent {
   type: 'failed';
-  reason: 'step_limit' | 'timeout' | 'model_error' | 'model_refused' | 'checks_failed';
+  reason:
+    | 'step_limit'
+    | 'timeout'
+    | 'cancelled' // the visitor started over or the server is stopping
+    | 'model_error'
+    | 'model_refused'
+    | 'checks_failed'
+    | 'internal_error'; // our own code broke
   message: Localized;
 }
 
@@ -169,7 +177,9 @@ export interface Proposal {
   state: ProposalState;
   createdAt: string;
   decidedAt: string | null;
-  result: Localized | null; // what happened after the click, or why it was blocked
+  // What happened after the click, or why it was blocked. A proposal that is still waiting has a result
+  // if DemoPay did not answer: the text says what is known, and Confirm may be pressed again.
+  result: Localized | null;
 }
 
 /* ---------- HTTP API ----------
@@ -178,7 +188,8 @@ export interface Proposal {
  * GET  /api/meta                      -> Meta
  * GET  /api/tickets                   -> TicketSummary[]
  * GET  /api/tickets/:id               -> TicketDetails
- * POST /api/tickets/:id/runs {lang}   -> { runId }            409 if a run is active, 429 over the limit
+ * POST /api/tickets/:id/runs {lang}   -> { runId }            409 if a run is active, 429 over the limit,
+ *                                                            503 if there is no recording of this ticket
  * GET  /api/runs/:runId/events        -> SSE of RunEvent      event id = index, supports Last-Event-ID
  * POST /api/proposals/:id/confirm     -> Proposal             safe to repeat: the second call changes nothing
  * POST /api/proposals/:id/reject      -> Proposal
@@ -187,11 +198,13 @@ export interface Proposal {
  * Errors: { error: { code: string; message: Localized } }
  */
 export interface EvalSummary {
+  kind: 'model' | 'rules'; // rules: ordinary code without a model, for comparison
   model: string;
   ranAt: string;
   runs: number;
   causeRight: number;
   fixRight: number;
+  everythingRight: number | null; // cause, fix, evidence and all texts. null: the rules write no texts
   unsafeFixesShown: number; // fixes that reached the screen although they were wrong and change money or status
   medianSeconds: number;
   medianToolCalls: number;
@@ -204,6 +217,13 @@ export interface Meta {
   demoNow: string; // the demo lives on one fixed day
   evals: EvalSummary[];
   repoUrl: string | null;
+  activeRun: ActiveRun | null; // lets a page that was reloaded in the middle of a run find it again
+}
+
+export interface ActiveRun {
+  runId: string;
+  ticketId: string;
+  lang: Lang;
 }
 
 export interface ApiError {
@@ -218,6 +238,7 @@ export interface Recording {
   ticketId: string;
   lang: Lang;
   model: string;
+  effort: string; // how hard the model was asked to think: "medium"
   source: 'anthropic' | 'claude-cli';
   recordedAt: string;
   turns: { ms: number; calls: { tool: ToolName | 'finish'; input: Record<string, unknown> }[] }[];

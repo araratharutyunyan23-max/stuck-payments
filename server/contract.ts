@@ -35,7 +35,8 @@ export interface InvoiceRow {
   amount: Money;
   status: InvoiceStatus;
   createdAt: string;
-  paidAt: string | null;
+  updatedAt: string; // since when it has this status
+  paidAt: string | null; // when the money came, even if we learned about it later
   cancelledAt: string | null;
 }
 
@@ -64,6 +65,7 @@ export interface GatewayPayment {
   amount: Money; // what DemoPay was asked to collect
   received: Money | null; // what really came
   createdAt: string;
+  statusAt: string; // since when it has this status
   paidAt: string | null;
   refundedAt: string | null;
   note: string | null; // "The bank declined the payment. The hold was released at 10:15:04."
@@ -93,7 +95,7 @@ export interface GatewayClient {
 export interface Gateway {
   url: string; // http://127.0.0.1:<port>
   secret: string; // for signing, new on every start
-  seedMerchant(merchantId: string): void; // merchant id = sandbox id
+  seedMerchant(merchantId: string): void; // every copy of the demo data is a merchant of its own
   dropMerchant(merchantId: string): void;
   close(): Promise<void>;
 }
@@ -131,12 +133,13 @@ export interface PolicyInput {
 
 /** server/shop.ts exports createShop(options): Shop */
 export interface ShopOptions {
-  sandboxId: string;
+  merchantId: string; // DemoPay has to know it before the first request
   clock: Clock;
   gateway: { url: string; secret: string };
 }
 
 export interface Shop {
+  now(): Date;
   listTickets(): TicketSummary[]; // newest first
   ticket(id: string): Omit<TicketDetails, 'run'> | null;
   setTicketState(id: string, state: TicketState): void;
@@ -185,7 +188,10 @@ export interface ModelTask {
 }
 
 export interface ModelSession {
-  /** The first call gets an empty list, every next one gets the results of the previous calls. */
+  /**
+   * The first call gets an empty list, every next one gets the results of the previous calls.
+   * An empty list later means that the last turn had no calls: the model has to be reminded to make one.
+   */
   next(results: { id: string; ok: boolean; content: string }[], signal: AbortSignal): Promise<ModelTurn>;
 }
 
@@ -215,6 +221,8 @@ export interface InvestigateOptions {
   lang: Lang;
   runId: string;
   onEvent(event: RunEvent): void;
+  /** Why the model or our own code failed: for the server log, never for the visitor. */
+  onError?(error: unknown): void;
   signal?: AbortSignal;
   pace?: boolean; // true for recordings on the page: wait a little between turns, so that a person can follow
 }

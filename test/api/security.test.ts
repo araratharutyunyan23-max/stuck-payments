@@ -103,7 +103,12 @@ describe('a sandbox', () => {
   it('is not opened by /api/meta', async () => {
     const visitor = await start();
     expect(await (await visitor.get('/api/meta')).json()).toEqual({
-      ...{ source: 'live', model: 'scripted', recordedAt: null, evals: [], repoUrl: null, activeRun: null },
+      source: 'live',
+      model: 'scripted',
+      recordedAt: null,
+      evals: [],
+      repoUrl: null,
+      activeRun: null,
       demoNow: '2026-12-23T15:10:00.000Z',
     });
     expect(api.sandboxes.size).toBe(0);
@@ -143,17 +148,42 @@ describe('a sandbox', () => {
 });
 
 describe('a script without cookies', () => {
-  it('cannot open more than 40 sandboxes an hour, a visitor who has one goes on', async () => {
+  it('cannot open more than 60 sandboxes an hour, a visitor who has one goes on', async () => {
     const visitor = await start();
     await visitor.get('/api/tickets');
-    for (let count = 2; count <= 40; count++) await api.visitor().get('/api/tickets');
+    for (let count = 2; count <= 60; count++) await api.visitor().get('/api/tickets');
 
     const refused = await api.visitor().get('/api/tickets');
     expect(refused.status).toBe(429);
     expect(Number(refused.headers.get('retry-after'))).toBeGreaterThan(3500);
     expect(await codeOf(refused)).toBe('too_many_sandboxes');
-    expect(api.sandboxes.size).toBe(40);
+    expect(api.sandboxes.size).toBe(60);
     expect((await visitor.get('/api/tickets')).status).toBe(200);
+  });
+
+  it('cannot go around it by starting over again and again', async () => {
+    const visitor = await start();
+    await visitor.get('/api/tickets');
+    for (let count = 2; count <= 60; count++) {
+      expect((await visitor.post('/api/reset')).status).toBe(200);
+    }
+    const refused = await visitor.post('/api/reset');
+    expect(refused.status).toBe(429);
+    expect(await codeOf(refused)).toBe('too_many_sandboxes');
+    expect(api.shops).toHaveLength(60);
+    expect(api.shops.at(-1)?.closed).toBe(false); // the copy that the visitor has stays
+  });
+
+  it.each([
+    ['the addresses of one /64 network of IPv6', '2001:db8:0:7::1', '2001:db8::7:a:b:c:d', 429],
+    ['the next network', '2001:db8:0:7::1', '2001:db8:0:8::1', 200],
+    ['two addresses of IPv4', '::ffff:203.0.113.7', '::ffff:203.0.113.8', 200],
+  ])('counts %s', async (_, first, second, status) => {
+    await start({ config: { production: false, trustProxy: 1, repoUrl: null } });
+    const openFrom = (address: string) => api.visitor().get('/api/tickets', { 'x-forwarded-for': address });
+    for (let count = 1; count <= 60; count++) await openFrom(first);
+    expect((await openFrom(first)).status).toBe(429);
+    expect((await openFrom(second)).status).toBe(status);
   });
 });
 

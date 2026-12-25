@@ -88,7 +88,8 @@ describe('mark_paid', () => {
   });
 
   it('is refused when DemoPay was not asked or did not answer', () => {
-    expect(markPaid({ gateway: null })).toBe('gateway_not_asked');
+    expect(markPaid({ gateway: undefined })).toBe('gateway_not_asked');
+    expect(markPaid({ gateway: null })).toBe('gateway_did_not_answer');
   });
 
   it.each(GATEWAY_STATUSES.filter((status) => status !== 'paid'))(
@@ -145,7 +146,8 @@ describe('mark_failed', () => {
   );
 
   it('is refused when DemoPay was not asked or did not answer', () => {
-    expect(markFailed({ gateway: null })).toBe('gateway_not_asked');
+    expect(markFailed({ gateway: undefined })).toBe('gateway_not_asked');
+    expect(markFailed({ gateway: null })).toBe('gateway_did_not_answer');
   });
 
   it.each(['paid', 'failed', 'refunded'] as const)('is refused when our payment is %s', (status) => {
@@ -172,7 +174,8 @@ describe('mark_refunded', () => {
   );
 
   it('is refused when DemoPay was not asked or did not answer', () => {
-    expect(markRefunded({ gateway: null })).toBe('gateway_not_asked');
+    expect(markRefunded({ gateway: undefined })).toBe('gateway_not_asked');
+    expect(markRefunded({ gateway: null })).toBe('gateway_did_not_answer');
   });
 
   it.each(['pending', 'failed', 'refunded'] as const)('is refused when our payment is %s', (status) => {
@@ -225,7 +228,9 @@ describe('refund', () => {
     });
 
     it('is refused when DemoPay was not asked or did not answer', () => {
-      expect(refund({ invoice: cancelledAt('10:00:00'), gateway: null })).toBe('gateway_not_asked');
+      const invoice = cancelledAt('10:00:00');
+      expect(refund({ invoice, gateway: undefined })).toBe('gateway_not_asked');
+      expect(refund({ invoice, gateway: null })).toBe('gateway_did_not_answer');
     });
   });
 
@@ -275,6 +280,22 @@ describe('refund', () => {
   });
 });
 
+const ALL_CAUSES: Cause[] = [
+  'webhook_lost',
+  'signature_rejected',
+  'customer_did_not_pay',
+  'declined',
+  'amount_mismatch',
+  'paid_twice',
+  'paid_after_cancel',
+  'single_charge',
+  'refund_not_synced',
+  'renewal_retry_scheduled',
+  'still_processing',
+  'gateway_unreachable',
+  'not_enough_data',
+];
+
 describe('the cause has to fit the fix', () => {
   const FITTING: Record<ChangingFix, Cause[]> = {
     mark_paid: ['webhook_lost', 'signature_rejected'],
@@ -282,21 +303,6 @@ describe('the cause has to fit the fix', () => {
     mark_refunded: ['refund_not_synced'],
     refund: ['paid_twice', 'paid_after_cancel'],
   };
-  const ALL_CAUSES: Cause[] = [
-    'webhook_lost',
-    'signature_rejected',
-    'customer_did_not_pay',
-    'declined',
-    'amount_mismatch',
-    'paid_twice',
-    'paid_after_cancel',
-    'single_charge',
-    'refund_not_synced',
-    'renewal_retry_scheduled',
-    'still_processing',
-    'gateway_unreachable',
-    'not_enough_data',
-  ];
   const GOOD_INPUT: Record<ChangingFix, Partial<PolicyInput>> = {
     mark_paid: { gateway: gateway('paid') },
     mark_failed: { gateway: gateway('expired') },
@@ -316,10 +322,62 @@ describe('the cause has to fit the fix', () => {
   });
 });
 
-describe('fixes that change nothing', () => {
-  it.each(['none', 'wait', 'ask_human'] as const)('%s is always allowed', (kind) => {
-    expect(changesData(kind)).toBe(false);
-    expect(decide(kind, 'not_enough_data', { gateway: null })).toBe('allowed');
+describe('an answer that changes nothing', () => {
+  const NOTHING_CHANGES = ['none', 'wait', 'ask_human'] as const;
+  const causesFor = (input: Partial<PolicyInput>) =>
+    ALL_CAUSES.filter((cause) => decide('ask_human', cause, input) === 'allowed');
+  const paidElsewhere = { payment: payment({ id: 'p_2' }), gateway: gateway('paid', { id: 'p_2' }) };
+  const nextAttemptsAt = ['2026-12-24T10:00:00Z'];
+
+  it.each<[string, Partial<PolicyInput>, Cause[]]>([
+    ['was not asked', { gateway: undefined }, []],
+    ['did not answer', { gateway: null }, ['gateway_unreachable']],
+    ['says created', { gateway: gateway('created') }, ['customer_did_not_pay', 'still_processing']],
+    ['says processing', { gateway: gateway('processing') }, ['still_processing']],
+    ['says expired', { gateway: gateway('expired') }, ['customer_did_not_pay']],
+    ['says declined', { gateway: gateway('declined') }, ['declined']],
+    [
+      'says declined and we have planned the next attempt',
+      { gateway: gateway('declined'), payment: payment({ kind: 'renewal', nextAttemptsAt }) },
+      ['declined', 'renewal_retry_scheduled'],
+    ],
+    ['says refunded', { gateway: gateway('refunded') }, ['refund_not_synced']],
+    ['got less', { gateway: gateway('underpaid', { received: usd(4800) }) }, ['amount_mismatch']],
+    [
+      'got another currency',
+      { gateway: gateway('paid', { received: { minor: 4900, currency: 'EUR' } }) },
+      ['webhook_lost', 'signature_rejected', 'amount_mismatch', 'single_charge'],
+    ],
+    ['has the money', { gateway: gateway('paid') }, ['webhook_lost', 'signature_rejected', 'single_charge']],
+    [
+      'has the money twice',
+      { gateway: gateway('paid'), siblings: [paidElsewhere] },
+      ['webhook_lost', 'signature_rejected', 'paid_twice'],
+    ],
+    [
+      'got the money after the cancellation',
+      {
+        gateway: gateway('paid'),
+        invoice: invoice({ status: 'cancelled', cancelledAt: '2026-12-23T10:04:00Z' }),
+      },
+      ['webhook_lost', 'signature_rejected', 'paid_after_cancel', 'single_charge'],
+    ],
+  ])('may name only a cause that fits when DemoPay %s', (_, input, causes) => {
+    expect(causesFor(input)).toEqual([...causes, 'not_enough_data']);
+  });
+
+  it.each(['single_charge', 'paid_twice'] as const)('needs an answer about every payment for %s', (cause) => {
+    const siblings = [{ payment: payment({ id: 'p_2', status: 'failed' }), gateway: undefined }];
+    expect(decide('none', cause, { gateway: gateway('paid'), siblings })).toBe('sibling_not_asked');
+  });
+
+  it('gets the same rule for every such fix and says what is wrong', () => {
+    for (const kind of NOTHING_CHANGES) {
+      expect(changesData(kind)).toBe(false);
+      expect(decide(kind, 'declined', { gateway: undefined })).toBe('gateway_not_asked');
+      expect(decide(kind, 'declined', { gateway: null })).toBe('gateway_did_not_answer');
+      expect(decide(kind, 'declined', { gateway: gateway('paid') })).toBe('cause_contradicts_facts');
+    }
   });
 
   it.each(['toString', 'constructor'])('a made-up kind like %s is not taken for a real fix', (kind) => {

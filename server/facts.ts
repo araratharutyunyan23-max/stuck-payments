@@ -46,7 +46,7 @@ export const GATEWAY_STATUS: Record<GatewayStatus, Localized> = {
   paid: { en: 'paid', ru: 'оплачен' },
   underpaid: { en: 'underpaid', ru: 'оплачен не полностью' },
   declined: { en: 'declined', ru: 'отклонён банком' },
-  expired: { en: 'expired', ru: 'истёк' },
+  expired: { en: 'expired', ru: 'срок оплаты истёк' },
   refunded: { en: 'refunded', ru: 'деньги возвращены' },
 };
 
@@ -172,7 +172,7 @@ export function paymentFact(payment: PaymentRow): TimelineEntry {
     kind: 'payment',
     title: {
       en: `Our record ${payment.id}, ${money}: ${status.en}`,
-      ru: `Наша запись ${payment.id}, ${money}: ${status.ru}`,
+      ru: `Платёж ${payment.id} у нас, ${money}: ${status.ru}`,
     },
     tone: PAYMENT_TONE[payment.status],
     paymentId: payment.id,
@@ -214,7 +214,7 @@ export function gatewayFact(payment: GatewayPayment): TimelineEntry {
     kind: 'gateway_status',
     title: {
       en: `DemoPay about ${payment.id}: ${status.en}, ${money.en}`,
-      ru: `DemoPay о ${payment.id}: ${status.ru}, ${money.ru}`,
+      ru: `DemoPay о платеже ${payment.id}: ${status.ru}, ${money.ru}`,
     },
     tone: GATEWAY_TONE[payment.status],
     paymentId: payment.id,
@@ -228,7 +228,10 @@ export function gatewayErrorFact(paymentId: string, askedAt: string, error: Loca
     at: askedAt,
     lane: 'gateway',
     kind: 'gateway_status',
-    title: { en: `DemoPay about ${paymentId}: ${error.en}`, ru: `DemoPay о ${paymentId}: ${error.ru}` },
+    title: {
+      en: `DemoPay about ${paymentId}: ${error.en}`,
+      ru: `DemoPay о платеже ${paymentId}: ${error.ru}`,
+    },
     tone: 'bad',
     paymentId,
   };
@@ -311,7 +314,7 @@ export function paymentLine(payment: PaymentRow): ReceiptLine {
   const status = PAYMENT_STATUS[payment.status];
   const money = formatMoney(payment.amount);
   return receiptLine(
-    { en: `Our record ${payment.id}`, ru: `Наша запись ${payment.id}` },
+    { en: `Our record ${payment.id}`, ru: `Платёж ${payment.id} у нас` },
     { en: `${status.en}, ${money}`, ru: `${status.ru}, ${money}` },
     PAYMENT_TONE[payment.status],
   );

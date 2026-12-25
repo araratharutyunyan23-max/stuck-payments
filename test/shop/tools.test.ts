@@ -174,13 +174,15 @@ describe('the stories can be proved with the tools', () => {
     expect(await rows('T-106', 'read_app_log', search, 'lines')).toHaveLength(2);
   });
 
-  it('T-108: DemoPay does not answer, and that is a fact with a ref', async () => {
-    for (const tool of ['ask_gateway', 'get_delivery_attempts'] as const) {
-      const result = await shop.runTool('T-108', tool, { paymentId: 'p_1109' });
-      expect(result).toMatchObject({ ok: false, data: { ref: 'gateway:p_1109' } });
-      expect(result.facts).toMatchObject([{ ref: 'gateway:p_1109', kind: 'gateway_status', tone: 'bad' }]);
-      expect(result.gatewayPayment).toBeUndefined();
-    }
+  // Only ask_gateway asks about the money, so only its silence can prove that DemoPay is unreachable.
+  it.each([
+    ['ask_gateway', null],
+    ['get_delivery_attempts', undefined],
+  ] as const)('T-108: DemoPay does not answer %s, and that is a fact with a ref', async (tool, answer) => {
+    const result = await shop.runTool('T-108', tool, { paymentId: 'p_1109' });
+    expect(result).toMatchObject({ ok: false, data: { ref: 'gateway:p_1109' } });
+    expect(result.facts).toMatchObject([{ ref: 'gateway:p_1109', kind: 'gateway_status', tone: 'bad' }]);
+    expect(result.gatewayPayment).toBe(answer);
   });
 
   it('T-109: the money came after the cancellation', async () => {
@@ -261,22 +263,24 @@ describe('read_app_log', () => {
     expect(await rows('T-101', 'read_app_log', { from: moment, to: moment }, 'lines')).toHaveLength(1);
   });
 
-  it('shows only the payment id in a line of another customer', async () => {
-    const search = { ...WHOLE_LOG, contains: 'payment=p_1126' };
-    const texts = (await rows('T-101', 'read_app_log', search, 'lines')).map((row) => row.text);
-    expect(texts).toEqual([
-      'checkout: checkout created payment=p_1126',
-      'callbacks: callback processed payment=p_1126',
-      'mail: receipt mailed payment=p_1126',
-    ]);
+  it('shows only what happened in a line about another customer, not to whom', async () => {
+    const checkout = { from: '2026-12-23T14:10:00Z', to: '2026-12-23T14:11:00Z' };
+    const texts = (await rows('T-101', 'read_app_log', checkout, 'lines')).map((row) => row.text);
+    expect(texts).toEqual(['checkout: checkout created']);
   });
 
-  it.each(['adam.kowal@example.org', 'inv_2125', 'c_40'])(
+  it.each(['adam.kowal@example.org', 'inv_2125', 'c_40', 'p_1126'])(
     'does not confirm hidden text by a search for %s',
     async (contains) => {
       expect(await rows('T-101', 'read_app_log', { ...WHOLE_LOG, contains }, 'lines')).toEqual([]);
     },
   );
+
+  it('tells the customer of T-113 nothing about the payment that he asks about', async () => {
+    const search = { ...WHOLE_LOG, contains: 'p_1101' };
+    expect(await rows('T-113', 'read_app_log', search, 'lines')).toEqual([]);
+    expect(await rows('T-101', 'read_app_log', search, 'lines')).not.toEqual([]);
+  });
 
   it('puts lines about the customer and system changes on the timeline, and leaves out the noise', async () => {
     const range = { from: '2026-12-23T12:30:00Z', to: '2026-12-23T13:05:00Z' };

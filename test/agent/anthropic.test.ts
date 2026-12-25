@@ -59,7 +59,12 @@ const thinking = { type: 'thinking', thinking: '', signature: 'c2lnbmVk' };
 const call = (id: string) => ({ type: 'tool_use', id, name: 'ask_gateway', input: { paymentId: id } });
 
 function message(stop_reason: string, content: unknown[], more = {}): Answer {
-  const usage = { input_tokens: 10, output_tokens: 10 };
+  const usage = {
+    input_tokens: 10,
+    cache_creation_input_tokens: null,
+    cache_read_input_tokens: 900,
+    output_tokens: 70,
+  };
   const body = { id: 'msg_1', type: 'message', role: 'assistant', model: 'claude-opus-5-6', content };
   return { body: { ...body, stop_reason, stop_sequence: null, usage, ...more } };
 }
@@ -102,6 +107,7 @@ describe('requests', () => {
       { id: 'p_1', tool: 'ask_gateway', input: { paymentId: 'p_1' } },
       { id: 'p_2', tool: 'ask_gateway', input: { paymentId: 'p_2' } },
     ]);
+    expect(first.tokens).toEqual({ input: 10, cacheWrite: 0, cacheRead: 900, output: 70 });
     await session.next(
       [
         { id: 'p_1', ok: true, content: '{"status":"paid"}' },

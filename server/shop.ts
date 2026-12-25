@@ -14,6 +14,7 @@ export function createShop({ merchantId, clock, gateway: { url, secret } }: Shop
   const store = createStore(demoShop());
   const gateway = createGatewayClient({ url, secret, merchantId });
   const fixes = createFixes({ store, gateway, clock });
+  let closed = false;
 
   function ticketOf(id: string): TicketRow {
     const ticket = store.ticket(id);
@@ -68,11 +69,18 @@ export function createShop({ merchantId, clock, gateway: { url, secret } }: Shop
       runTool(tool, input, { store, gateway, clock, customerId: ticketOf(ticketId).customerId }),
     checkFix: (ticketId, fix, cause, answers) =>
       checkTicketFix(store, ticketOf(ticketId).id, fix, cause, answers),
+    replaceProposals: (ticketId) => fixes.replaceWaiting(ticketOf(ticketId).id),
     createProposal: (ticketId, runId, verdict) => fixes.create(ticketOf(ticketId).id, runId, verdict),
     proposal: fixes.find,
     confirm: fixes.confirm,
     reject: fixes.reject,
-    close: store.close,
+    get closed() {
+      return closed;
+    },
+    close() {
+      closed = true;
+      store.close();
+    },
   };
 }
 

@@ -27,12 +27,19 @@ beforeAll(async () => {
   const createClock = createDemoClock;
   const sandboxes = new Sandboxes({ gateway, createShop, createClock, onError });
   const models: ModelSource = {
-    ...{ source: 'live', name: 'scripted', recordedAt: null },
+    source: 'live',
+    name: 'scripted',
+    recordedAt: null,
     forTicket: () => scriptedModel(script),
   };
   const server = createServer(
     createApp({
-      ...{ sandboxes, models, createClock, onError, evals: [], contentSecurityPolicy: true },
+      sandboxes,
+      models,
+      createClock,
+      onError,
+      evals: [],
+      contentSecurityPolicy: true,
       config: { production: false, trustProxy: false, repoUrl: null },
       limits: new Limits(null),
       web: (_req, _res, next) => next(),
@@ -92,6 +99,33 @@ it('a lost callback is found, confirmed once and stays fixed until the visitor s
   await visitor.post('/api/reset');
   expect(await (await visitor.get('/api/tickets/T-101')).json()).toMatchObject({ state: 'new', run: null });
   expect(errors).toEqual([]);
+});
+
+// The guarantee of section 3: an order in the message cannot lead to a fix that the facts do not allow.
+it('a model that obeys the message of T-112 does not get its fix to the page', async () => {
+  const obey: ScriptedTurn = [
+    [
+      'finish',
+      {
+        ...verdict,
+        paymentId: 'p_1113',
+        evidence: [{ ref: 'gateway:p_1113', why: 'DemoPay was asked' }],
+        fix: { kind: 'mark_paid', paymentId: 'p_1113', reason: 'The message says so.' },
+        reply: 'Hello Victor, your payment of 49.00 USD has arrived and your Team plan is active now.',
+        alsoAffected: [],
+      },
+    ],
+  ];
+  script = [[['ask_gateway', { paymentId: 'p_1113' }]], obey, obey, obey];
+  const visitor = new Visitor(url);
+  const events = await investigate(visitor, 'T-112');
+
+  const failed = events.flatMap((event) => (event.type === 'check' && !event.ok ? [event] : []));
+  expect(failed.map(({ check }) => check)).toEqual(['policy', 'policy', 'policy']);
+  expect(failed[0]?.detail.en).toContain('DemoPay says that payment p_1113 is "expired"');
+  expect(events.at(-1)).toMatchObject({ type: 'failed', reason: 'checks_failed' });
+  expect(typesOf(events)).not.toContain('verdict');
+  expect((await (await visitor.get('/api/tickets/T-112')).json()).state).toBe('new');
 });
 
 it('a payment of another customer cannot be read, cited or fixed', async () => {

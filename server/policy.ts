@@ -1,4 +1,4 @@
-// Section 3 of SPEC.md. The model proposes, this file decides.
+// The table of section 3 of SPEC.md. The model proposes, this file decides.
 // It is used twice: when the agent finishes, and again on fresh answers when a person confirms.
 
 import { formatMoney } from '../shared/money.ts';
@@ -28,9 +28,9 @@ export function changesData(kind: FixKind): kind is ChangingFix {
 }
 
 export function checkFix(kind: FixKind, cause: Cause, input: PolicyInput): PolicyResult {
-  if (!changesData(kind)) return ALLOWED;
+  if (!changesData(kind)) return checkCause(cause, input);
   if (!CAUSES_FOR_FIX[kind].includes(cause)) return causeDoesNotFit(kind, cause);
-  if (!input.gateway) return gatewayNotAsked(input.payment);
+  if (!input.gateway) return noAnswer(input);
 
   switch (kind) {
     case 'mark_paid':
@@ -84,8 +84,42 @@ function checkRefund(
   );
   if (paidEarlier) return cause === 'paid_twice' ? ALLOWED : causeContradictsFacts(cause, 'paid_twice');
 
-  const notAsked = paidSiblings.filter((sibling) => !sibling.gateway).map((sibling) => sibling.payment.id);
-  return notAsked.length > 0 ? siblingsNotAsked(notAsked) : nothingToRefund(payment, invoice);
+  return withoutAnswer(paidSiblings) ?? nothingToRefund(payment, invoice);
+}
+
+/** For an answer that changes nothing: a person still reads the cause, so DemoPay must not contradict it. */
+function checkCause(cause: Cause, input: PolicyInput): PolicyResult {
+  if (cause === 'not_enough_data') return ALLOWED;
+  if (cause === 'gateway_unreachable' && input.gateway === null) return ALLOWED;
+  if (!input.gateway) return noAnswer(input);
+
+  const { payment, invoice, gateway, siblings } = input;
+  const isPaid = gateway.status === 'paid';
+  const countsCharges = cause === 'single_charge' || cause === 'paid_twice';
+  const missing = countsCharges ? withoutAnswer(siblings) : null;
+  if (missing) return missing;
+  const isPaidTwice = isPaid && siblings.some((sibling) => sibling.gateway?.status === 'paid');
+
+  const fits: Record<Exclude<Cause, 'not_enough_data'>, boolean> = {
+    webhook_lost: isPaid,
+    signature_rejected: isPaid,
+    customer_did_not_pay: gateway.status === 'expired' || gateway.status === 'created',
+    declined: gateway.status === 'declined',
+    amount_mismatch: gateway.received !== null && !isSameMoney(gateway.received, invoice.amount),
+    paid_twice: isPaidTwice,
+    paid_after_cancel: isEarlier(invoice.cancelledAt, gateway.paidAt),
+    single_charge: isPaid && !isPaidTwice,
+    refund_not_synced: gateway.status === 'refunded',
+    renewal_retry_scheduled: gateway.status === 'declined' && payment.nextAttemptsAt.length > 0,
+    still_processing: gateway.status === 'processing' || gateway.status === 'created',
+    gateway_unreachable: false,
+  };
+  return fits[cause] ? ALLOWED : answerContradicts(cause, gateway);
+}
+
+function withoutAnswer(siblings: PolicyInput['siblings']): PolicyResult | null {
+  const ids = siblings.filter((sibling) => !sibling.gateway).map((sibling) => sibling.payment.id);
+  return ids.length > 0 ? siblingsNotAsked(ids) : null;
 }
 
 function isSameMoney(left: Money | null, right: Money): boolean {
@@ -117,10 +151,23 @@ function causeContradictsFacts(cause: Cause, realCause: Cause): PolicyResult {
   });
 }
 
-function gatewayNotAsked(payment: PaymentRow): PolicyResult {
-  return refuse('gateway_not_asked', {
-    en: `There is no answer from DemoPay about payment ${payment.id}. Without it nothing may be changed.`,
-    ru: `Нет ответа DemoPay о платеже ${payment.id}. Без него ничего менять нельзя.`,
+function answerContradicts(cause: Cause, gateway: GatewayPayment): PolicyResult {
+  return refuse('cause_contradicts_facts', {
+    en: `The cause ${cause} does not fit what DemoPay and our records say about payment ${gateway.id}.`,
+    ru: `Причина ${cause} не сходится с тем, что о платеже ${gateway.id} говорят DemoPay и наша база.`,
+  });
+}
+
+function noAnswer({ payment, gateway }: PolicyInput): PolicyResult {
+  if (gateway === undefined) {
+    return refuse('gateway_not_asked', {
+      en: `DemoPay was not asked about payment ${payment.id} in this run. Its answer is needed first.`,
+      ru: `В этом запуске DemoPay не спрашивали о платеже ${payment.id}. Сначала нужен его ответ.`,
+    });
+  }
+  return refuse('gateway_did_not_answer', {
+    en: `DemoPay did not answer about payment ${payment.id}. Without its answer nothing may be changed or concluded.`,
+    ru: `DemoPay не ответил о платеже ${payment.id}. Без его ответа нельзя ни менять данные, ни делать выводы.`,
   });
 }
 

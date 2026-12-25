@@ -13,10 +13,11 @@ import {
   type ModelSession,
   type ModelTask,
   type ModelTurn,
+  type Tokens,
 } from '../../contract.ts';
 import { isObject } from '../finish.ts';
 import { NO_CALL_REMINDER } from '../prompt.ts';
-import type { Effort } from './anthropic.ts';
+import { type Effort, tokensOf } from './anthropic.ts';
 
 export interface ClaudeCliModelOptions {
   model: string;
@@ -31,12 +32,17 @@ export function createClaudeCliModel({ model, effort, command = 'claude' }: Clau
     recordedAt: null,
     open(task) {
       const args = [
-        ...['-p', '--model', model, '--output-format', 'json'],
-        ...['--json-schema', JSON.stringify(answerSchema(task.tools))],
-        ...['--system-prompt', `${task.system}\n${describeTools(task.tools)}`],
-        ...['--tools', '', '--strict-mcp-config', '--setting-sources', '', '--no-session-persistence'],
-        ...(effort ? ['--effort', effort] : []),
+        '-p',
+        '--strict-mcp-config',
+        '--no-session-persistence',
+        `--model=${model}`,
+        '--output-format=json',
+        `--json-schema=${JSON.stringify(answerSchema(task.tools))}`,
+        `--system-prompt=${task.system}\n${describeTools(task.tools)}`,
+        '--tools=',
+        '--setting-sources=',
       ];
+      if (effort) args.push(`--effort=${effort}`);
       return converse(task, (text, signal) => run(command, args, text, signal));
     },
   };
@@ -56,9 +62,9 @@ function converse(
 
       const startedAt = performance.now();
       const answer = readAnswer(await ask(`${transcript.join('\n\n')}\n\nWhat are your next calls?`, signal));
-      lastCalls = answer.map((call) => ({ id: `call_${++calls}`, ...call }));
+      lastCalls = answer.calls.map((call) => ({ id: `call_${++calls}`, ...call }));
       transcript.push(`<your_calls>\n${lastCalls.map(describeCall).join('\n')}\n</your_calls>`);
-      return { calls: lastCalls, ms: Math.round(performance.now() - startedAt) };
+      return { calls: lastCalls, ms: Math.round(performance.now() - startedAt), tokens: answer.tokens };
     },
   };
 }
@@ -98,7 +104,7 @@ function answerSchema(tools: ModelTask['tools']): object {
   };
 }
 
-function readAnswer(stdout: string): Omit<ModelCall, 'id'>[] {
+function readAnswer(stdout: string): { calls: Omit<ModelCall, 'id'>[]; tokens: Tokens } {
   const answer = parseJson(stdout);
   if (!isObject(answer)) throw new ModelError(`Claude Code did not answer with JSON: ${excerpt(stdout)}`);
   if (answer.stop_reason === 'refusal') throw new ModelError('The model declined', true);
@@ -107,10 +113,13 @@ function readAnswer(stdout: string): Omit<ModelCall, 'id'>[] {
   if (answer.is_error === true || !Array.isArray(calls)) {
     throw new ModelError(`Claude Code failed: ${excerpt(String(answer.result ?? answer.subtype))}`);
   }
-  return calls.filter(isObject).map(({ tool, input }) => ({
-    tool: String(tool) as ModelCall['tool'], // the loop answers unknown names
-    input: isObject(input) ? input : {},
-  }));
+  return {
+    calls: calls.filter(isObject).map(({ tool, input }) => ({
+      tool: String(tool) as ModelCall['tool'], // the loop answers unknown names
+      input: isObject(input) ? input : {},
+    })),
+    tokens: tokensOf(isObject(answer.usage) ? answer.usage : {}), // the same fields as in the API
+  };
 }
 
 function parseJson(text: string): unknown {

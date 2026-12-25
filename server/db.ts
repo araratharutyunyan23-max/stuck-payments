@@ -249,7 +249,10 @@ export function createStore(data: ShopData) {
     setInvoiceStatus: (id: string, status: InvoiceStatus, paidAt: string | null, at: string) =>
       change(
         'UPDATE invoices SET status = ?, paid_at = ?, updated_at = ? WHERE id = ?',
-        ...[status, paidAt, at, id],
+        status,
+        paidAt,
+        at,
+        id,
       ),
 
     payment: (id: string) => one<PaymentRow>('SELECT * FROM payments WHERE id = ?', id),
@@ -286,6 +289,8 @@ export function createStore(data: ShopData) {
 
     addProposal: (row: ProposalRow) => insert('proposals', row),
     proposal: (id: string) => one<ProposalRow>('SELECT * FROM proposals WHERE id = ?', id),
+    waitingProposals: (ticketId: string) =>
+      all<ProposalRow>(`SELECT * FROM proposals WHERE ticket_id = ? AND state = 'waiting'`, ticketId),
     decideProposal: (id: string, state: ProposalState, at: string, result: Localized | null) =>
       change(
         'UPDATE proposals SET state = ?, decided_at = ?, result = ? WHERE id = ?',

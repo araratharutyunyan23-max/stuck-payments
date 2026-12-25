@@ -9,6 +9,7 @@ import {
   type ModelSession,
   type ModelTask,
   type ModelTurn,
+  type Tokens,
 } from '../../contract.ts';
 import { isObject } from '../finish.ts';
 import { NO_CALL_REMINDER } from '../prompt.ts';
@@ -71,7 +72,8 @@ class AnthropicSession implements ModelSession {
     const startedAt = performance.now();
     const message = await this.#send(signal);
     this.#messages.push({ role: 'assistant', content: message.content });
-    return { calls: callsIn(message), ms: Math.round(performance.now() - startedAt) };
+    const ms = Math.round(performance.now() - startedAt);
+    return { calls: callsIn(message), ms, tokens: tokensOf(message.usage) };
   }
 
   async #send(signal: AbortSignal): Promise<Anthropic.Message> {
@@ -91,6 +93,15 @@ function toContent(results: Parameters<ModelSession['next']>[0]): Anthropic.Mess
     is_error: !ok,
     content,
   }));
+}
+
+export function tokensOf(usage: Partial<Anthropic.Usage>): Tokens {
+  return {
+    input: usage.input_tokens ?? 0,
+    cacheWrite: usage.cache_creation_input_tokens ?? 0,
+    cacheRead: usage.cache_read_input_tokens ?? 0,
+    output: usage.output_tokens ?? 0,
+  };
 }
 
 /** Calls of a turn that stopped for any other reason can be cut in the middle, so they are never returned. */

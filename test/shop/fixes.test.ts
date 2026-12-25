@@ -236,6 +236,14 @@ describe('DemoPay is asked again before anything changes', () => {
     expect(refundRequests()).toEqual([]);
   });
 
+  it('keeps waiting when the answer is not one that anybody should trust', async () => {
+    const { id } = propose('T-101');
+    const real = await askAbout(gateway, merchantId, 'p_1101');
+    network.fault = () => ({ json: { ...real, id: 'p_1102' } });
+    expect(await shop.confirm(id)).toMatchObject({ state: 'waiting', decidedAt: null });
+    expect(await records('T-101')).toMatchObject({ p_1101: 'pending' });
+  });
+
   it('refuses a proposal for the payment of another customer', async () => {
     const { id } = shop.createProposal('T-113', 'run-1', verdictOf('mark_paid', 'p_1101', 'webhook_lost'));
     const blocked = await shop.confirm(id);
@@ -267,6 +275,40 @@ describe('a refund whose answer was lost', () => {
       expect(await refundsOf(gateway, merchantId, paymentId)).toHaveLength(1);
     },
   );
+
+  it('is not applied when DemoPay answers that the payment is still paid', async () => {
+    const { id } = propose('T-107');
+    const paid = await askAbout(gateway, merchantId, 'p_1108');
+    network.fault = (request) => (request.startsWith('POST') ? { json: paid } : null);
+    const waiting = await shop.confirm(id);
+    expect(waiting.state).toBe('waiting');
+    expect(waiting.result?.en).toMatch(/do not know yet/);
+    expect(await records('T-107')).toMatchObject({ p_1108: 'paid' });
+  });
+
+  it('is not sent again when the first charge has been returned meanwhile', async () => {
+    const { id } = propose('T-107');
+    loseRefund('lost_request');
+    await shop.confirm(id);
+    await refundInDashboard(gateway, merchantId, 'p_1107');
+
+    network.fault = null;
+    expect(await shop.confirm(id)).toMatchObject({ state: 'blocked' });
+    expect((await askAbout(gateway, merchantId, 'p_1108')).status).toBe('paid');
+    expect(await records('T-107')).toMatchObject({ p_1108: 'paid' });
+  });
+
+  it('keeps the ticket from a new investigation until the answer is known', async () => {
+    const { id } = propose('T-107');
+    loseRefund('lost_answer');
+    const { result } = await shop.confirm(id);
+    expect(shop.replaceProposals('T-107')).toEqual(result);
+    expect(shop.proposal(id)).toMatchObject({ state: 'waiting' });
+
+    network.fault = null;
+    expect(await shop.confirm(id)).toMatchObject({ state: 'applied' });
+    expect(shop.replaceProposals('T-107')).toBeNull();
+  });
 
   it('is sent again when DemoPay never got it', async () => {
     const { id } = propose('T-107');
@@ -320,6 +362,31 @@ describe('a refund whose answer was lost', () => {
 
     network.fault = null;
     expect(await shop.confirm(id)).toMatchObject({ state: 'applied' });
+  });
+});
+
+describe('a new investigation', () => {
+  it('closes the older proposals of this ticket and of no other one', async () => {
+    const older = propose('T-107');
+    const elsewhere = propose('T-101');
+    expect(shop.replaceProposals('T-107')).toBeNull();
+
+    const closed = shop.proposal(older.id);
+    expect(closed).toMatchObject({ state: 'blocked', decidedAt: expect.any(String) });
+    expect(closed?.result?.en).toBe('Not applied. A newer investigation has replaced this proposal.');
+    expect(await shop.confirm(older.id)).toEqual(closed);
+    expect(network.requests).toEqual([]);
+    expect(shop.proposal(elsewhere.id)).toEqual(elsewhere);
+  });
+
+  it('leaves alone what has been decided or is being confirmed at this moment', async () => {
+    const rejected = shop.reject(propose('T-101').id);
+    const { id } = propose('T-101');
+    const confirmation = shop.confirm(id);
+    expect(shop.replaceProposals('T-101')).toBeNull();
+    expect(shop.proposal(rejected.id)).toEqual(rejected);
+    expect(shop.proposal(id)).toMatchObject({ state: 'waiting' });
+    expect(await confirmation).toMatchObject({ state: 'applied' });
   });
 });
 

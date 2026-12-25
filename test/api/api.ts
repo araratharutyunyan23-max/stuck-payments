@@ -24,7 +24,9 @@ export interface ApiOptions extends Partial<Pick<AppParts, 'web' | 'config' | 'e
 }
 
 const happyModel: ModelSource = {
-  ...{ source: 'live', name: 'scripted', recordedAt: null },
+  source: 'live',
+  name: 'scripted',
+  recordedAt: null,
   forTicket: () => scriptedModel([readEverything, finish()]),
 };
 const config = { production: false, trustProxy: false, repoUrl: null } as const;
@@ -39,7 +41,8 @@ export async function startApi(options: ApiOptions = {}) {
 
   const sandboxes = new Sandboxes({
     gateway: {
-      ...{ url: 'http://127.0.0.1:1', secret: 'secret' },
+      url: 'http://127.0.0.1:1',
+      secret: 'secret',
       seedMerchant: (id) => void merchants.add(id),
       dropMerchant: (id) => void merchants.delete(id),
     },
@@ -53,8 +56,15 @@ export async function startApi(options: ApiOptions = {}) {
     onError,
   });
   const app = createApp({
-    ...{ config, evals: [], web: (_req, _res, next) => next(), models: happyModel, ...options },
-    ...{ sandboxes, createClock, onError, contentSecurityPolicy: true },
+    config,
+    evals: [],
+    web: (_req, _res, next) => next(),
+    models: happyModel,
+    ...options,
+    sandboxes,
+    createClock,
+    onError,
+    contentSecurityPolicy: true,
     limits: new Limits(options.liveRunsPerDay ?? null),
   });
   const server = createServer(app);
@@ -62,7 +72,11 @@ export async function startApi(options: ApiOptions = {}) {
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
   return {
-    ...{ url, shops, merchants, errors, sandboxes },
+    url,
+    shops,
+    merchants,
+    errors,
+    sandboxes,
     visitor: () => new Visitor(url),
     async close() {
       sandboxes.closeAll();

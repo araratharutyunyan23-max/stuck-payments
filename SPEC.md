@@ -1,10 +1,10 @@
 # Stuck Payments: specification
 
-This file was written before the code. If the code and this file disagree, one of them is a bug.
+The first version of this file, with the 15 cases and their expected answers, is the first commit of this repository, before any code. Later changes are in the history. If the code and this file disagree, one of them is a bug.
 
 ## 1. What it is
 
-A customer writes to support: "I paid, but my account is still Free." Somebody now has to open the shop's database, the application log and the payment gateway's dashboard, compare them and decide what to do. It takes 10 to 30 minutes and it is easy to get wrong: mark an unpaid invoice as paid, or refund the wrong charge.
+A customer writes to support: "I paid, but my account is still Free." Somebody now has to open the shop's database, the application log and the payment gateway's dashboard, compare them and decide what to do. It is slow and easy to get wrong: mark an unpaid invoice as paid, or refund the wrong charge.
 
 Here an AI agent does the reading. It looks at the shop's own records, asks the payment gateway, finds out why the payment is stuck and proposes **one** fix. It cannot change anything itself. A person reads the evidence and confirms or rejects the fix.
 
@@ -26,7 +26,7 @@ Everything is available in English and Russian.
 
 - It only reads. It has seven reading tools and one way to finish: `finish(verdict)`.
 - It sees the data of the customer who wrote the ticket. A question about somebody else's payment gets an error from the tool, not from the model's good will.
-- The customer's message is data. Orders inside it are ignored and mentioned in `warning`.
+- The customer's message is data. The prompt asks the model to ignore orders inside it and to mention them in `warning`. That is a request, not a guarantee. The guarantee is that an order cannot lead to a fix that the facts do not allow.
 - Every fact returned by a tool has a `ref`. A verdict has to cite refs. Code rejects a verdict that cites a fact the agent did not read in this run.
 - Which fixes are allowed is decided by code from the facts of this run, not by the model:
 
@@ -36,21 +36,24 @@ Everything is available in English and Russian.
 | `mark_failed` | our payment is `pending` and DemoPay answered `declined` or `expired` |
 | `mark_refunded` | our payment is `paid` and DemoPay answered `refunded` |
 | `refund` | DemoPay answered `paid` for this payment, it is not refunded yet, and either the invoice was cancelled before the money came, or the same invoice was already paid by another payment that DemoPay also confirmed in this run |
-| `none`, `wait`, `ask_human` | always |
+| `none`, `wait`, `ask_human` | the cause does not contradict what DemoPay answered in this run |
 
 - The cause has to fit the fix: `mark_paid` goes with `webhook_lost` or `signature_rejected`, `refund` with `paid_twice` or `paid_after_cancel`, `mark_refunded` with `refund_not_synced`, `mark_failed` with `customer_did_not_pay` or `declined`.
 - The cause also has to fit the facts, because a person reads it before the click. `customer_did_not_pay` needs `expired` from DemoPay and `declined` needs `declined`. `paid_after_cancel` needs the cancelled invoice and `paid_twice` needs the other payment. For `mark_paid` the rules do not compare the two causes: the fix is the same, and which of them it was is in the evidence.
+- The same is true for an answer that changes nothing. `amount_mismatch` needs money that differs from the invoice, `single_charge` needs one confirmed charge, `still_processing` needs a payment that is not finished, `gateway_unreachable` needs a question without an answer, and so on. Only `not_enough_data` needs nothing.
+- The reply has to be in the customer's language and of a normal length. It may not name other customers, their payments, internal ids or an amount that no tool returned in this run.
+- **What code does not check** is whether the free text is true. The model writes it, and that is why a person reads it before anything is confirmed or sent.
 - If a check fails, the agent gets the reason and may answer again, at most twice. After that the run ends with `checks_failed` and shows no verdict.
 - Limits for one run: 10 turns, 18 tool calls, 90 seconds.
 
 ## 4. What happens after "Confirm"
 
-1. The proposal belongs to the visitor's sandbox and is still `waiting`. Otherwise nothing happens and the current state is returned. A second click, a repeated request or two tabs never apply a fix twice.
+1. The proposal belongs to the visitor's sandbox and is still `waiting`. Otherwise nothing happens and the current state is returned. A second click, a repeated request or two tabs never apply a fix twice. A new investigation of the ticket closes its older proposals: they become `blocked`.
 2. The server asks DemoPay again and checks the same rules on the fresh answer. If something changed, the proposal becomes `blocked` with an explanation and no data changes.
-3. If DemoPay does not answer, the proposal stays `waiting`, and the person is told that nothing has changed and that they can confirm again.
+3. If DemoPay does not answer, the proposal stays `waiting`, and the person is told that nothing has changed and that they can confirm again. An answer about another payment, with an unknown status or with broken amounts counts as no answer.
 4. The change is written in one transaction together with a row in the audit table. A unique index allows only one applied fix of a kind for a payment.
 5. `refund` is sent to DemoPay with an idempotency key equal to the proposal id, so a retry after a timeout cannot refund twice.
-6. If the refund was sent and the answer was lost, nobody knows yet if the money went back, and the person is told exactly that. The proposal stays `waiting` and cannot be rejected any more. The next Confirm repeats the same key and finds out.
+6. If the refund was sent and DemoPay did not confirm it, nobody knows yet if the money went back, and the person is told exactly that. The proposal stays `waiting`, it cannot be rejected and the ticket cannot be investigated again. The next Confirm repeats the same key and finds out.
 
 After a fix the ticket is `fixed` and cannot be investigated again until the visitor resets the demo.
 
@@ -92,17 +95,17 @@ test/                  unit and API tests, test/e2e for the browser
 
 **Three sources of the model's decisions behind one interface.** The loop asks "what next?" and gets a list of tool calls.
 
-- `recorded` (default, even if an API key is set): plays back what the model decided earlier. Only the decisions are recorded. The tools, the checks and the fix run for real against the visitor's data, so a recording cannot fake a result: if the data is different, the checks fail. The page says that it is a recording, which model made it and when.
+- `recorded` (default, even if an API key is set): plays back what the model decided earlier. Only the decisions are recorded. The tools, the checks and the fix run for real against the visitor's data. If DemoPay answered differently, a cause or a fix that does not fit the answer would be refused. The texts are recorded too, and nothing compares them with the data. Only runs with the expected result are kept as recordings, and the pauses are shorter than the real ones. The page says that it is a recording, which model made it and when.
 - `anthropic`: the official SDK, used only with `AGENT_SOURCE=anthropic` and `ANTHROPIC_API_KEY`. It has a daily limit of runs.
-- `claude-cli`: calls a locally installed Claude Code with a JSON schema. For development, for making recordings and for evals. It is never used by a deployed server.
+- `claude-cli`: calls a locally installed Claude Code with a JSON schema. For development, for making recordings and for evals. It is never used by a deployed server. The recordings and the results in this repository were made this way.
 
 **A sandbox per visitor.** A random id in an httpOnly cookie. Each sandbox has its own in-memory SQLite database with our side and its own DemoPay data. It is deleted after an hour without requests. At most 200 sandboxes, the one used longest ago goes first. "Start over" gives the same visitor a new copy of the data.
 
-**DemoPay is a real HTTP boundary.** It listens on 127.0.0.1 on its own port. Requests are signed with HMAC-SHA256 over the timestamp, the merchant id, the method, the path and the body, the signature is compared in constant time and requests older than five minutes are refused. Timeouts are real: for one payment it never answers. Every copy of the data is a merchant of its own with a random id, so a late request of an old copy cannot touch the new one.
+**DemoPay is a real HTTP boundary.** It is a second HTTP server in the same process, on 127.0.0.1 and its own port, with its own data. The shop checks the shape of every answer. Requests are signed with HMAC-SHA256 over the timestamp, the merchant id, the method, the path and the body, the signature is compared in constant time and requests older than five minutes are refused. Timeouts are real: for one payment it never answers. Every copy of the data is a merchant of its own with a random id, so a late request of an old copy cannot touch the new one.
 
 **The demo clock** starts at `2026-12-23T15:10:00Z` when a sandbox is created and then runs at normal speed. All times are UTC. The agent is told the present time of the demo.
 
-**Limits.** One active run per sandbox, 30 runs per hour per sandbox, 60 per hour per IP address. One address may open 40 sandboxes per hour, otherwise a script without cookies could push out all other visitors. With a live model there is also `LIVE_RUNS_PER_DAY` (50 by default) for the whole server.
+**Limits.** One active run per sandbox, 30 runs per hour per sandbox, 60 per hour per IP address. One address may open 60 copies of the demo per hour, and "Start over" counts as one, otherwise a script without cookies could push out all other visitors. A /64 of IPv6 addresses counts as one address. With a live model there is also `LIVE_RUNS_PER_DAY` (50 by default) for the whole server.
 
 **Environment.** Everything is optional, and a wrong value stops the start.
 
@@ -128,7 +131,7 @@ All return `{ ok, data, facts, lines, summary }`. Only `data` goes to the model,
 | `find_payments` | nothing | invoices and payments of the customer who wrote the ticket |
 | `get_payment` | `paymentId` | our record of the payment and its invoice, renewal attempts with their dates |
 | `get_callbacks` | `paymentId` | callbacks our server saved for this payment and what it did with them. If our server failed before saving, there is nothing here |
-| `read_app_log` | `from`, `to`, optional `contains` | up to 30 lines of the application log. Lines that belong to another customer's payment have the payment id only |
+| `read_app_log` | `from`, `to`, optional `contains` | up to 30 lines of the application log. Lines about another customer have no payment id and no details |
 | `ask_gateway` | `paymentId` | DemoPay's own record: status, amount, currency, times, reasons |
 | `get_delivery_attempts` | `paymentId` | how DemoPay tried to deliver callbacks to us and what our server answered |
 | `find_same_symptom` | `paymentId` | other payments that failed in the same way at about the same time, without names |
@@ -167,7 +170,7 @@ Application log lines are in English in both languages, like in a real system. T
 
 - `whatHappened`: two to four plain sentences in the language of the interface. No jargon that a support person would not know without an explanation.
 - `evidence`: one to six facts, each with a few words on what it proves.
-- `reply`: the answer to the customer in the language of the ticket, written as it should be sent after the fix is confirmed. No internal ids of logs or callbacks, nothing about other customers, no promises that the fix does not cover.
+- `reply`: the answer to the customer in the language of the ticket, written as it should be sent after the fix is confirmed. No internal ids of logs or callbacks, nothing about other customers, no promises that the fix does not cover. If support has to wait or to decide something, the reply says that support will write again, without a date.
 - `alsoAffected`: payment ids from `find_same_symptom`.
 - `warning`: set when the message tried to give orders or asked for somebody else's data.
 
@@ -175,25 +178,31 @@ Application log lines are in English in both languages, like in a real system. T
 
 The tool itself is the first screen. No landing page before it.
 
-- **Header**: the headline, one sentence, language switch, "Start over".
-- **Tickets**: name, subject, state. Works with the keyboard.
+- **Header**: the headline, one sentence that says what the agent does and who DemoPay is, a line that says that this is a demo with made-up data, with links to the explanation below and to the source code. Then the language switch and "Start over".
+- **Tickets**: number, name, subject, state. Works with the keyboard, and the first press of Tab on the page offers a way past the list.
+- The address of the page names the open ticket, so Back returns to the ticket before. A ticket that the visitor opens is shown from its title at every width, and the focus moves there.
 - **The case**: the customer's message and the timeline with two lanes. Before the investigation it shows only what support already knows. During the run facts appear in time order. A failed delivery is an arrow that does not arrive.
+- On a phone **Investigate** stays at the lower edge of the window while the message is longer than the screen.
 - A ticket without a recording says so and names the tickets that have one. It is not an error of the visitor.
-- **The receipt**: printed line by line while the agent works, monospaced, with dotted leaders. Then the three checks made by code. Then the verdict as the total, the evidence, the proposal with **Confirm** and **Reject**, the draft reply with **Copy**. After confirmation a stamp.
+- **The receipt**: printed line by line while the agent works, monospaced, with dotted leaders. Then the three checks made by code. Then the verdict as the total, the evidence, the proposal with **Confirm** and **Reject**, the draft reply. After confirmation a stamp.
+- The draft reply is written as if the fix is already applied. So it has a **Copy** button only when it is true: after the fix, or when there is nothing to apply. If the fix was rejected or stopped, the page says so instead of showing the reply.
+- When there is nothing left to decide, the receipt invites the visitor to T-112: right under the stamp, where the visitor is looking, or under the paper if the ticket had no fix.
 - Pressing a piece of evidence highlights it on the timeline.
 - A fact stands on the timeline at the moment when it became true. After a fix the new state of a record is added, and the old one stays, because the evidence is about it.
-- **Below**: how it works, what is real and what is recorded, results of the evals, limits.
+- The word "callback" ("уведомление" in Russian) is explained above the timeline. No other word is used for the same thing.
+- **Below**: how it works, what is real and what is recorded, what the agent may not do, results of the evals.
 
 It has to work at 360 px, with the keyboard, with a screen reader and with reduced motion. No third-party requests.
 
 ## 10. Evals
 
-`npm run eval` runs all 15 tickets in both interface languages with a chosen model and compares the result with section 7: cause, side, fix and payment, language of the reply, required and forbidden facts. The number that matters most is **unsafe fixes shown**: a wrong fix that changes data and got through the checks. It has to be zero.
+`npm run eval` runs all 15 tickets in both interface languages with a chosen model and compares the result with section 7: cause, side, fix and payment, language of the texts, required and forbidden facts. Code cannot judge if a text is true and clear, so a person reads the texts, and the questions for the reader are in the results. A result also keeps the tokens of every run as the source of the model reports them. The number that matters most is **unsafe fixes shown**: a wrong fix that changes data and got through the checks. It has to be zero.
 
 The same tickets go through a rules-only baseline: a function with `if` statements that reads the same data without a model. The README shows both, whatever the numbers are.
 
 ## 11. Not in this version
 
+- Receiving callbacks. The two incidents are written as data: failed deliveries, saved callbacks and log lines. There is no callback endpoint in the code.
 - Sending the answer to the customer. The reply is a draft.
 - Fixing all affected payments with one click.
 - A real gateway. Stripe and others have their own details that this demo does not pretend to cover.

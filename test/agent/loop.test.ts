@@ -20,7 +20,11 @@ async function play(script: ScriptedTurn[], options: Partial<InvestigateOptions>
   const seen: string[] = [];
   const errors: unknown[] = [];
   const { events, turns } = await investigate({
-    ...{ shop, model, ticketId: 'T-1', lang: 'en', runId: 'run-1' },
+    shop,
+    model,
+    ticketId: 'T-1',
+    lang: 'en',
+    runId: 'run-1',
     onEvent: (event) => seen.push(event.type),
     onError: (error) => errors.push(error),
     ...options,
@@ -38,8 +42,15 @@ describe('a normal investigation', () => {
     const { events, last, shop } = await play([readEverything, finish()]);
 
     expect(typesOf(events)).toEqual([
-      ...['started', 'step', 'step', 'step', 'step'],
-      ...['check', 'check', 'check', 'verdict'],
+      'started',
+      'step',
+      'step',
+      'step',
+      'step',
+      'check',
+      'check',
+      'check',
+      'verdict',
     ]);
     expect(events[0]).toMatchObject({ runId: 'run-1', ticketId: 'T-1', source: 'live', model: 'scripted' });
     expect(events.filter((event) => event.type === 'check').map((event) => event.check)).toEqual([
@@ -55,8 +66,8 @@ describe('a normal investigation', () => {
   });
 
   it('makes no proposal for a fix that changes nothing', async () => {
-    const wait = { cause: 'still_processing', fix: { kind: 'wait', paymentId: null, reason: 'Not yet.' } };
-    const { last } = await play([readEverything, finish(wait)]);
+    const fix = { kind: 'ask_human', paymentId: null, reason: 'Somebody has to look at the server.' };
+    const { last } = await play([readEverything, finish({ fix })]);
     expect(last).toMatchObject({ type: 'verdict', proposal: null });
   });
 
@@ -71,8 +82,23 @@ describe('a normal investigation', () => {
     const { model } = await play([[['ask_gateway', { paymentId: 'p_1' }]], finish({ alsoAffected: [] })]);
     expect(model.heard[0]).toEqual([]);
     expect(model.heard[1]).toEqual([
-      { id: '1-1', ok: true, content: '{"ref":"gateway:p_1","status":"paid"}' },
+      { id: '1-1', ok: true, content: '{"ref":"gateway:p_1","status":"paid","received":"49.00 USD"}' },
     ]);
+  });
+
+  it('adds up the tokens of all turns, and knows none if the model does not count them', async () => {
+    const tokens = { input: 10, cacheWrite: 20, cacheRead: 30, output: 4 };
+    const counting = scriptedModel([readEverything, finish()]);
+    const { open } = counting;
+    counting.open = (task) => {
+      const session = open(task);
+      return { next: async (...input) => ({ ...(await session.next(...input)), tokens }) };
+    };
+    const run = { shop: fakeShop(), ticketId: 'T-1', lang: 'en', runId: 'run-1', onEvent: () => {} } as const;
+    const counted = await investigate({ ...run, model: counting });
+    expect(counted.tokens).toEqual({ input: 20, cacheWrite: 40, cacheRead: 60, output: 8 });
+    const uncounted = await investigate({ ...run, model: scriptedModel([readEverything, finish()]) });
+    expect(uncounted.tokens).toBeNull();
   });
 
   it('puts the message of the customer into a block that it cannot close', async () => {
@@ -173,6 +199,17 @@ describe('a verdict that does not pass', () => {
     expect(last).toMatchObject({ type: 'verdict', proposal: { kind: 'mark_paid' } });
   });
 
+  it('goes back when DemoPay contradicts the cause, even if nothing would change', async () => {
+    const early = finish({
+      cause: 'still_processing',
+      fix: { kind: 'wait', paymentId: null, reason: 'Not yet.' },
+    });
+    const { model, events, last } = await play([readEverything, early, finish()]);
+    expect(checksOf(events)[1]).toMatchObject({ check: 'policy', ok: false });
+    expect(model.heard[2]?.[0]?.content).toContain('still_processing does not fit');
+    expect(last?.type).toBe('verdict');
+  });
+
   it('is never shown after three failures', async () => {
     const forbidden = finish({ fix: { kind: 'refund', paymentId: 'p_1', reason: 'Give it back.' } });
     const { events, last, model } = await play([readEverything, forbidden, forbidden, forbidden, finish()]);
@@ -197,6 +234,10 @@ describe('a verdict that does not pass', () => {
 });
 
 describe('limits', () => {
+  it('are the ones of the specification', () => {
+    expect(LIMITS).toEqual({ turns: 10, toolCalls: 18, ms: 90_000, verdicts: 3 });
+  });
+
   it('stops after ten turns', async () => {
     const forever = Array.from({ length: 12 }, (): ScriptedTurn => [['find_payments']]);
     const { last, model } = await play(forever);

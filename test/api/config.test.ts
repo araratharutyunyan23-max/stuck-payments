@@ -4,9 +4,15 @@ import { readConfig } from '../../server/config.ts';
 describe('the environment', () => {
   it('may be empty', () => {
     expect(readConfig({})).toEqual({
-      ...{ host: '127.0.0.1', port: 22140, production: false, trustProxy: false },
-      ...{ agentSource: 'recorded', agentModel: 'claude-opus-5-6', agentEffort: 'medium' },
-      ...{ liveRunsPerDay: 50, repoUrl: null },
+      host: '127.0.0.1',
+      port: 22140,
+      production: false,
+      trustProxy: false,
+      agentSource: 'recorded',
+      agentModel: 'claude-opus-5-6',
+      agentEffort: 'medium',
+      liveRunsPerDay: 50,
+      repoUrl: null,
     });
   });
 

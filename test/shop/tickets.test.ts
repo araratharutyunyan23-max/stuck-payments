@@ -231,12 +231,20 @@ describe.each(STORIES)('$ticket $customer', (story) => {
     expect(results.every((result) => !result.ok && result.code === 'gateway_not_asked')).toBe(true);
   });
 
-  it.each(['none', 'wait', 'ask_human'] as const)('always allows %s', (kind) => {
-    expect(shop.checkFix(id, { kind, paymentId: null }, 'not_enough_data', new Map())).toEqual({ ok: true });
+  it.each(['none', 'wait', 'ask_human'] as const)('allows %s when there is not enough data', (kind) => {
+    const isAllowed = (cause: Cause) => shop.checkFix(id, { kind, paymentId: null }, cause, new Map()).ok;
+    expect(isAllowed('not_enough_data')).toBe(true);
+    expect(isAllowed('still_processing')).toBe(false); // about which payment?
   });
 });
 
 describe('a fix for a payment that is not there', () => {
+  it('is refused even if nothing would change, because the page shows the payment', () => {
+    const fix = { kind: 'ask_human', paymentId: 'p_1101' } as const;
+    const result = shop.checkFix('T-113', fix, 'not_enough_data', new Map());
+    expect(result).toMatchObject({ ok: false, code: 'foreign_payment' });
+  });
+
   it('is refused for a payment of another customer, even with a true answer of DemoPay', async () => {
     const answers = new Map([['p_1101', await askAbout(gateway, merchantId, 'p_1101')]]);
     const fix = { kind: 'mark_paid', paymentId: 'p_1101' } as const;

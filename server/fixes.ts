@@ -5,6 +5,7 @@ import { formatMoney } from '../shared/money.ts';
 import type { Cause, ChangingFix, FixKind, Localized, Proposal, Verdict } from '../shared/types.ts';
 import { isoTime } from './clock.ts';
 import type {
+  Answers,
   Clock,
   GatewayClient,
   GatewayPayment,
@@ -25,8 +26,6 @@ export interface FixesOptions {
   clock: Clock;
 }
 
-type Answers = ReadonlyMap<string, GatewayPayment>;
-
 const STATUS_AFTER: Record<ChangingFix, PaymentStatus> = {
   mark_paid: 'paid',
   mark_failed: 'failed',
@@ -35,18 +34,23 @@ const STATUS_AFTER: Record<ChangingFix, PaymentStatus> = {
 };
 
 const NO_ANSWER: Localized = {
-  en: 'DemoPay did not answer. Nothing has changed, you can confirm again in a minute.',
-  ru: 'DemoPay не ответил. Ничего не изменилось, через минуту можно подтвердить ещё раз.',
+  en: 'We did not get a valid answer from DemoPay. Nothing has changed, you can confirm again in a minute.',
+  ru: 'Мы не получили от DemoPay корректного ответа. Ничего не изменилось, через минуту можно подтвердить ещё раз.',
 };
 
 const REFUND_NOT_KNOWN: Localized = {
-  en: 'The refund was sent, but the answer of DemoPay was lost. We do not know yet if the money was returned, so our records have not changed and this refund cannot be rejected. Confirm again to find out. The money cannot be returned twice.',
-  ru: 'Запрос на возврат ушёл, но ответ DemoPay потерялся. Пока неизвестно, вернулись ли деньги, поэтому наши данные не изменились, а отклонить этот возврат уже нельзя. Подтвердите ещё раз, чтобы это выяснить. Дважды деньги не вернутся.',
+  en: 'The refund was sent, but DemoPay has not confirmed it. We do not know yet if the money was returned, so our records have not changed and this refund cannot be rejected. Confirm again to find out. The money cannot be returned twice.',
+  ru: 'Запрос на возврат ушёл, но DemoPay его не подтвердил. Пока неизвестно, вернулись ли деньги, поэтому наши данные не изменились, а отклонить этот возврат уже нельзя. Подтвердите ещё раз, чтобы это выяснить. Дважды деньги не вернутся.',
 };
 
 const REFUND_REFUSED: Localized = {
   en: 'DemoPay refused the refund, so nothing has changed. Investigate the ticket again.',
   ru: 'DemoPay отказал в возврате, поэтому ничего не изменилось. Проверьте обращение заново.',
+};
+
+const REPLACED: Localized = {
+  en: 'A newer investigation has replaced this proposal.',
+  ru: 'Это предложение заменила новая проверка.',
 };
 
 /** Loads the rows and asks the policy. The payment has to belong to the customer of the ticket. */
@@ -57,7 +61,7 @@ export function checkTicketFix(
   cause: Cause,
   answers: Answers,
 ): PolicyResult {
-  if (!changesData(fix.kind)) return { ok: true };
+  if (!changesData(fix.kind) && cause === 'not_enough_data' && fix.paymentId === null) return { ok: true };
 
   const payment = fix.paymentId === null ? null : store.payment(fix.paymentId);
   if (!payment) {
@@ -65,8 +69,8 @@ export function checkTicketFix(
       ok: false,
       code: 'payment_missing',
       reason: {
-        en: `The fix ${fix.kind} needs the id of an existing payment.`,
-        ru: `Для исправления ${fix.kind} нужен номер существующего платежа.`,
+        en: `The cause ${cause} with the fix ${fix.kind} needs the id of an existing payment.`,
+        ru: `Для причины ${cause} и исправления ${fix.kind} нужен номер существующего платежа.`,
       },
     };
   }
@@ -83,10 +87,10 @@ export function checkTicketFix(
   return checkFix(fix.kind, cause, {
     payment,
     invoice: invoiceOf(store, payment),
-    gateway: answers.get(payment.id) ?? null,
+    gateway: answers.get(payment.id),
     siblings: siblingsOf(store, payment).map((sibling) => ({
       payment: sibling,
-      gateway: answers.get(sibling.id) ?? null,
+      gateway: answers.get(sibling.id),
     })),
   });
 }
@@ -115,6 +119,14 @@ export function createFixes({ store, gateway, clock }: FixesOptions) {
       result: null,
     });
     return toProposal(existing(id));
+  }
+
+  function replaceWaiting(ticketId: string): Localized | null {
+    const waiting = store.waitingProposals(ticketId);
+    if (waiting.some(({ refundSentAt }) => refundSentAt !== null)) return REFUND_NOT_KNOWN;
+    // One that is being confirmed at this moment is decided by the answer of DemoPay.
+    for (const { id } of waiting) if (!confirming.has(id)) block(id, REPLACED);
+    return null;
   }
 
   /** Two clicks at the same moment share one attempt. */
@@ -146,8 +158,9 @@ export function createFixes({ store, gateway, clock }: FixesOptions) {
 
     store.markRefundSent(id, now());
     const refund = await gateway.refund(paymentId, id);
-    if (refund.ok) return apply(proposal, refund.value);
-    return isTemporary(refund.error) ? store.explainWaiting(id, REFUND_NOT_KNOWN) : block(id, REFUND_REFUSED);
+    if (!refund.ok && !isTemporary(refund.error)) return block(id, REFUND_REFUSED);
+    if (refund.ok && refund.value.status === 'refunded') return apply(proposal, refund.value);
+    return store.explainWaiting(id, REFUND_NOT_KNOWN);
   }
 
   /** Fresh answers about the payment and, before a refund, about the other payments of its invoice. */
@@ -226,7 +239,7 @@ export function createFixes({ store, gateway, clock }: FixesOptions) {
     return store.payment(id) as PaymentRow; // a foreign key guarantees it
   }
 
-  return { create, confirm, reject, find };
+  return { create, replaceWaiting, confirm, reject, find };
 }
 
 function invoiceStatusAfter(invoice: InvoiceRow, payments: PaymentRow[]): InvoiceStatus {

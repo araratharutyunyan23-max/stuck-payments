@@ -25,6 +25,7 @@ function gate() {
   });
   return {
     open,
+    opened,
     runTool: async (_id: string, tool: keyof typeof TOOL_RESULTS) => {
       await opened;
       return TOOL_RESULTS[tool];
@@ -43,7 +44,15 @@ describe('a run', () => {
     const seen = await visitor.watch(await visitor.startRun());
     expect(seen.map(({ id }) => id)).toEqual(seen.map((_, index) => index));
     expect(typesOf(eventsOf(seen))).toEqual([
-      ...['started', 'step', 'step', 'step', 'step', 'check', 'check', 'check', 'verdict'],
+      'started',
+      'step',
+      'step',
+      'step',
+      'step',
+      'check',
+      'check',
+      'check',
+      'verdict',
     ]);
   });
 
@@ -124,7 +133,9 @@ describe('a run', () => {
 
   it('does not start without a recording, and the answer names the tickets that have one', async () => {
     const onlyEnglish: ModelSource = {
-      ...{ source: 'recorded', name: 'some model', recordedAt: null },
+      source: 'recorded',
+      name: 'some model',
+      recordedAt: null,
       forTicket: (_ticketId, lang) => (lang === 'en' ? scriptedModel([]) : null),
     };
     const visitor = await start({ models: onlyEnglish });
@@ -163,8 +174,8 @@ describe('start over', () => {
 });
 
 describe('a decision', () => {
-  async function investigated() {
-    const visitor = await start();
+  async function investigated(options?: ApiOptions) {
+    const visitor = await start(options);
     const events = eventsOf(await visitor.watch(await visitor.startRun()));
     const last = events.at(-1);
     if (last?.type !== 'verdict' || !last.proposal) throw new Error('There has to be a proposal');
@@ -192,20 +203,48 @@ describe('a decision', () => {
     await visitor.startRun();
   });
 
-  it('about an older proposal keeps the ticket fixed when a new investigation ends', async () => {
-    const first = gate();
-    let run = 0;
-    const visitor = await start({
-      runTool: (id, tool) => (run === 0 ? Promise.resolve(TOOL_RESULTS[tool]) : first.runTool(id, tool)),
+  it('comes too late when a new investigation has started', async () => {
+    const { visitor, id } = await investigated();
+    await visitor.startRun();
+    const late = await visitor.post(`/api/proposals/${id}/confirm`);
+    expect(await late.json()).toMatchObject({ id, state: 'blocked' });
+  });
+
+  it('is still possible when the new investigation was not allowed to start', async () => {
+    const { visitor, id } = await investigated({ liveRunsPerDay: 1 });
+    expect((await visitor.post('/api/tickets/T-1/runs', { lang: 'en' })).status).toBe(429);
+    const confirmed = await visitor.post(`/api/proposals/${id}/confirm`);
+    expect(await confirmed.json()).toMatchObject({ state: 'applied' });
+  });
+
+  it('that nobody knows the result of keeps the ticket from a new investigation', async () => {
+    const { visitor } = await investigated();
+    const why = { en: 'We do not know yet.', ru: 'Пока неизвестно.' };
+    for (const shop of api.shops) shop.replaceProposals = () => why;
+    const response = await visitor.post('/api/tickets/T-1/runs', { lang: 'en' });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: { code: 'refund_not_known', message: why } });
+    expect((await (await visitor.get('/api/meta')).json()).activeRun).toBeNull();
+  });
+
+  it('is gone with the old copy when the visitor starts over in the middle of it', async () => {
+    const { visitor, id } = await investigated();
+    const { open, opened } = gate();
+    const [shop] = api.shops;
+    if (!shop) throw new Error('There has to be a shop');
+    const asked = new Promise<void>((resolve) => {
+      shop.confirm = async () => {
+        resolve();
+        await opened;
+        throw new TypeError('The database connection is not open');
+      };
     });
-    const events = eventsOf(await visitor.watch(await visitor.startRun()));
-    const last = events.at(-1);
-    run = 1;
-    const second = await visitor.startRun();
-    await visitor.post(`/api/proposals/${last?.type === 'verdict' && last.proposal?.id}/confirm`);
-    first.open();
-    await visitor.watch(second);
-    expect(await (await visitor.get('/api/tickets/T-1')).json()).toMatchObject({ state: 'fixed' });
+    const confirming = visitor.post(`/api/proposals/${id}/confirm`);
+    await asked;
+    await visitor.post('/api/reset');
+    open();
+    expect((await confirming).status).toBe(404);
+    expect(api.errors).toEqual([]);
   });
 
   it('can be a rejection', async () => {
@@ -230,7 +269,9 @@ describe('a decision', () => {
 
 describe('limits', () => {
   const failing: ModelSource = {
-    ...{ source: 'live', name: 'scripted', recordedAt: null },
+    source: 'live',
+    name: 'scripted',
+    recordedAt: null,
     forTicket: () => scriptedModel([readEverything, finish({ paymentId: 'p_1' })]),
   };
 

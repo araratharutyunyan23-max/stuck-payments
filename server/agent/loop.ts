@@ -8,6 +8,7 @@ import {
   type ModelCall,
   ModelError,
   type Shop,
+  type Tokens,
 } from '../contract.ts';
 import { changesData } from '../policy.ts';
 import { checkVerdict, Readings } from './checks.ts';
@@ -25,56 +26,24 @@ const TOOL_NAMES: ReadonlySet<string> = new Set(TOOL_DEFINITIONS.map((tool) => t
 const FINISH_IS_NOT_ALONE =
   'finish has to be the only call of its turn. Read the other results first, then call finish alone.';
 
+// The page has a title for every reason, the message says what comes next.
+const TRY_AGAIN = {
+  en: 'Nothing has changed. You can try again.',
+  ru: 'Ничего не изменилось. Можно попробовать ещё раз.',
+};
+const A_PERSON_HAS_TO_LOOK = {
+  en: 'Nothing has changed. A person has to look at this ticket.',
+  ru: 'Ничего не изменилось. Это обращение должен посмотреть человек.',
+};
+
 const FAILURES = {
-  stepLimit: {
-    reason: 'step_limit',
-    message: {
-      en: 'The agent used all its steps and did not reach a conclusion. Nothing has changed.',
-      ru: 'Агент израсходовал все шаги и не пришёл к выводу. Ничего не изменилось.',
-    },
-  },
-  timeout: {
-    reason: 'timeout',
-    message: {
-      en: 'The investigation took longer than 90 seconds and was stopped. Nothing has changed.',
-      ru: 'Проверка заняла больше 90 секунд и была остановлена. Ничего не изменилось.',
-    },
-  },
-  cancelled: {
-    reason: 'cancelled',
-    message: {
-      en: 'The investigation was cancelled. Nothing has changed.',
-      ru: 'Проверка отменена. Ничего не изменилось.',
-    },
-  },
-  modelError: {
-    reason: 'model_error',
-    message: {
-      en: 'The model did not answer. Nothing has changed, you can try again.',
-      ru: 'Модель не ответила. Ничего не изменилось, можно попробовать ещё раз.',
-    },
-  },
-  modelRefused: {
-    reason: 'model_refused',
-    message: {
-      en: 'The model declined to work on this ticket. A person has to look at it.',
-      ru: 'Модель отказалась разбирать это обращение. Его должен посмотреть человек.',
-    },
-  },
-  internal: {
-    reason: 'internal_error',
-    message: {
-      en: 'Something went wrong on our side. Nothing has changed, you can try again.',
-      ru: 'Что-то сломалось на нашей стороне. Ничего не изменилось, можно попробовать ещё раз.',
-    },
-  },
-  checksFailed: {
-    reason: 'checks_failed',
-    message: {
-      en: 'The verdict did not pass the checks, so it is not shown. A person has to look at the ticket.',
-      ru: 'Вывод агента не прошёл проверки, поэтому он не показан. Обращение должен посмотреть человек.',
-    },
-  },
+  stepLimit: { reason: 'step_limit', message: TRY_AGAIN },
+  timeout: { reason: 'timeout', message: TRY_AGAIN },
+  cancelled: { reason: 'cancelled', message: TRY_AGAIN },
+  modelError: { reason: 'model_error', message: TRY_AGAIN },
+  modelRefused: { reason: 'model_refused', message: A_PERSON_HAS_TO_LOOK },
+  internal: { reason: 'internal_error', message: TRY_AGAIN },
+  checksFailed: { reason: 'checks_failed', message: A_PERSON_HAS_TO_LOOK },
 } satisfies Record<string, Failure>;
 
 export async function investigate(options: InvestigateOptions): Promise<Investigation> {
@@ -95,7 +64,7 @@ export async function investigate(options: InvestigateOptions): Promise<Investig
   } finally {
     clearTimeout(timer);
   }
-  return { events: run.events, turns: run.turns };
+  return { events: run.events, turns: run.turns, tokens: run.tokens };
 }
 
 function failureOf(error: unknown, verdictRejected: boolean): Failure {
@@ -108,6 +77,7 @@ function failureOf(error: unknown, verdictRejected: boolean): Failure {
 class Run {
   readonly events: RunEvent[] = [];
   readonly turns: Recording['turns'] = [];
+  tokens: Tokens | null = null;
   verdictsRejected = 0;
 
   readonly #options: InvestigateOptions;
@@ -123,7 +93,7 @@ class Run {
     this.#options = options;
     this.#signal = signal;
     this.#ticket = ticket;
-    this.#readings = new Readings(ticket.known.map((fact) => fact.ref));
+    this.#readings = new Readings(ticket.known);
   }
 
   /** Returns why the run failed, or null after a verdict. */
@@ -143,8 +113,9 @@ class Run {
     let reminded = false;
 
     for (let turn = 1; turn <= LIMITS.turns; turn++) {
-      const { calls, ms } = await abortable(session.next(results, this.#signal), this.#signal);
+      const { calls, ms, tokens } = await abortable(session.next(results, this.#signal), this.#signal);
       this.turns.push({ ms, calls: calls.map(({ tool, input }) => ({ tool, input })) });
+      if (tokens) this.tokens = this.tokens ? sum(this.tokens, tokens) : tokens;
       if (pace) await sleep(shortened(ms), undefined, { signal: this.#signal });
 
       if (calls.length === 0) {
@@ -244,6 +215,15 @@ function abortable<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
     signal.addEventListener('abort', stop, { once: true });
     work.then(resolve, reject).finally(() => signal.removeEventListener('abort', stop));
   });
+}
+
+function sum(left: Tokens, right: Tokens): Tokens {
+  return {
+    input: left.input + right.input,
+    cacheWrite: left.cacheWrite + right.cacheWrite,
+    cacheRead: left.cacheRead + right.cacheRead,
+    output: left.output + right.output,
+  };
 }
 
 const PAUSE = { shorter: 6, min: 500, max: 1400 };

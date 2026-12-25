@@ -95,7 +95,8 @@ export type Fault =
   | 'lost_answer' // DemoPay does the work, the shop gets no answer
   | 'broken_connection'
   | 'server_error'
-  | 'not_json';
+  | 'not_json'
+  | { json: unknown }; // DemoPay is not asked, the shop gets this
 
 export interface Network {
   url: string; // give this to the shop instead of the address of DemoPay
@@ -113,6 +114,8 @@ export async function startNetwork(gateway: Gateway): Promise<Network> {
     if (fault === 'server_error') return void response.writeHead(503).end('{}');
     if (fault === 'not_json') return void response.writeHead(200).end('<html>maintenance</html>');
     if (fault === 'lost_request') return;
+    if (typeof fault === 'object' && fault)
+      return void response.writeHead(200).end(JSON.stringify(fault.json));
 
     const answer = await passOn(request, response);
     if (answer && fault !== 'lost_answer') response.writeHead(answer.status).end(answer.text);

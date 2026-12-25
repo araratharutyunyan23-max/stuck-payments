@@ -51,6 +51,12 @@ const seen = () => JSON.parse(readFileSync(join(dir, 'seen.json'), 'utf8'));
 
 const oneCall = {
   is_error: false,
+  usage: {
+    input_tokens: 2,
+    cache_creation_input_tokens: 1112,
+    cache_read_input_tokens: 500,
+    output_tokens: 150,
+  },
   structured_output: { calls: [{ tool: 'ask_gateway', input: { paymentId: 'p_1' } }] },
 };
 
@@ -61,11 +67,19 @@ describe('one turn of Claude Code', () => {
     const turn = await open(print(oneCall)).next([], signal);
 
     expect(turn.calls).toEqual([{ id: 'call_1', tool: 'ask_gateway', input: { paymentId: 'p_1' } }]);
+    expect(turn.tokens).toEqual({ input: 2, cacheWrite: 1112, cacheRead: 500, output: 150 });
     const { args, cwd, ...rest } = seen();
     expect(rest).toEqual({ stdin: 'Ticket T-1\n\nWhat are your next calls?' });
-    expect(args.slice(0, 5)).toEqual(['-p', '--model', 'claude-haiku-5-5', '--output-format', 'json']);
-    expect(args.slice(args.indexOf('--tools'))).toEqual([
-      ...['--tools', '', '--strict-mcp-config', '--setting-sources', '', '--no-session-persistence'],
+    expect(args).toEqual([
+      '-p',
+      '--strict-mcp-config',
+      '--no-session-persistence',
+      '--model=claude-haiku-5-5',
+      '--output-format=json',
+      expect.stringMatching(/^--json-schema=\{.*"ask_gateway".*\}$/),
+      expect.stringMatching(/^--system-prompt=You investigate payments\.\n# Tools/),
+      '--tools=',
+      '--setting-sources=',
     ]);
     expect(cwd).toContain('stuck-payments-cli-');
     expect(existsSync(cwd)).toBe(false);

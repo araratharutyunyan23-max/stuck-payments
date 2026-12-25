@@ -6,7 +6,7 @@ const HOUR = 60 * 60 * 1000;
 
 const RUNS_PER_SANDBOX = { max: 30, windowMs: HOUR };
 const RUNS_PER_IP = { max: 60, windowMs: HOUR };
-const SANDBOXES_PER_IP = { max: 40, windowMs: HOUR };
+const SANDBOXES_PER_IP = { max: 60, windowMs: HOUR };
 
 /** Counts events of the last `windowMs` for every key. */
 class SlidingWindow {
@@ -55,9 +55,10 @@ export class Limits {
 
   /** A script without cookies gets a new sandbox with every request, and there is room only for 200. */
   takeSandbox(ip: string, now = Date.now()): Permission {
-    const wait = this.#sandboxesByIp.waitMs(ip, now);
+    const network = networkOf(ip);
+    const wait = this.#sandboxesByIp.waitMs(network, now);
     if (wait > 0) return refuse(wait, tooManySandboxes(wait));
-    this.#sandboxesByIp.add(ip, now);
+    this.#sandboxesByIp.add(network, now);
     return { ok: true };
   }
 
@@ -66,14 +67,25 @@ export class Limits {
     const live = this.#live?.waitMs('all', now) ?? 0;
     if (live > 0) return refuse(live, LIVE_LIMIT_REACHED);
 
-    const own = Math.max(this.#bySandbox.waitMs(sandboxId, now), this.#byIp.waitMs(ip, now));
+    const network = networkOf(ip);
+    const own = Math.max(this.#bySandbox.waitMs(sandboxId, now), this.#byIp.waitMs(network, now));
     if (own > 0) return refuse(own, tooManyRuns(own));
 
     this.#live?.add('all', now);
     this.#bySandbox.add(sandboxId, now);
-    this.#byIp.add(ip, now);
+    this.#byIp.add(network, now);
     return { ok: true };
   }
+}
+
+/** One home gets a whole /64 of IPv6 addresses, so only the first four of the eight groups count. */
+function networkOf(ip: string): string {
+  if (!ip.includes(':') || ip.includes('.')) return ip; // IPv4, also when it is written as ::ffff:203.0.113.7
+  const [start = '', end] = ip.split('::');
+  const first = start.split(':').filter(Boolean);
+  const last = end?.split(':').filter(Boolean) ?? [];
+  const zeros = Array.from({ length: Math.max(0, 8 - first.length - last.length) }, () => '0');
+  return [...first, ...zeros, ...last].slice(0, 4).join(':');
 }
 
 function refuse(waitMs: number, message: Localized): Permission {

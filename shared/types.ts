@@ -204,7 +204,7 @@ export interface EvalSummary {
   runs: number;
   causeRight: number;
   fixRight: number;
-  everythingRight: number | null; // cause, fix, evidence and all texts. null: the rules write no texts
+  everythingRight: number | null; // runs that passed all automatic checks. null: the rules write no texts
   unsafeFixesShown: number; // fixes that reached the screen although they were wrong and change money or status
   medianSeconds: number;
   medianToolCalls: number;

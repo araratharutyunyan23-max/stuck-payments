@@ -198,6 +198,44 @@ describe('the client', () => {
   );
 
   it.each([
+    ['about another payment', { id: 'p_1102' }],
+    ['with a status we do not know', { status: 'settled' }],
+    ['with a status from the prototype', { status: 'toString' }],
+    ['with an amount that is a text', { received: { minor: '4900', currency: 'USD' } }],
+    ['with half a cent', { received: { minor: 4900.5, currency: 'USD' } }],
+    ['with less than nothing', { amount: { minor: -4900, currency: 'USD' } }],
+    ['without a currency', { received: { minor: 4900 } }],
+    ['without a time', { statusAt: undefined }],
+    ['with a time that is not one', { paidAt: 'yesterday' }],
+  ])('takes an answer %s for no answer and asks once more', async (_, change) => {
+    const good = await askAbout(gateway, MERCHANT, 'p_1101');
+    network.fault = () => ({ json: { ...good, ...change } });
+    expect(await client.getPayment('p_1101')).toEqual({ ok: false, error: 'bad_answer' });
+    expect(network.requests).toHaveLength(2);
+
+    network.fault = () => ({ json: good });
+    expect(await client.getPayment('p_1101')).toEqual({ ok: true, value: good });
+  });
+
+  it.each([
+    null,
+    [null],
+    [
+      {
+        id: 'dl_1',
+        paymentId: 'p_1102',
+        event: 'payment.paid',
+        at: '2026-12-23T13:04:00Z',
+        httpStatus: 200,
+        durationMs: 1,
+      },
+    ],
+  ])('takes %j for no list of deliveries', async (json) => {
+    network.fault = () => ({ json });
+    expect(await client.getDeliveries('p_1101')).toEqual({ ok: false, error: 'bad_answer' });
+  });
+
+  it.each([
     ['lost_answer', 'timeout'],
     ['broken_connection', 'unavailable'],
   ] as const)('never repeats a refund by itself after %s', async (fault, error) => {

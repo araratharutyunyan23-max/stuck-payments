@@ -83,14 +83,16 @@ export class Sandbox {
     this.#activeRun = run;
 
     investigate({
-      ...{ shop, model, ticketId, lang, runId: run.id, signal: run.signal },
+      shop,
+      model,
+      ticketId,
+      lang,
+      runId: run.id,
+      signal: run.signal,
       pace: model.source === 'recorded',
       onError: this.#parts.onError,
       onEvent: (event) => {
-        // An older proposal can be confirmed while the ticket is investigated again. A fixed ticket stays fixed.
-        if (event.type === 'verdict' && shop.ticket(ticketId)?.state !== 'fixed') {
-          shop.setTicketState(ticketId, 'investigated');
-        }
+        if (event.type === 'verdict') shop.setTicketState(ticketId, 'investigated');
         run.add(event);
       },
     })

@@ -82,8 +82,13 @@ export interface DeliveryAttempt {
   lastAttempt: boolean; // DemoPay will not try again
 }
 
-export type GatewayResult<T> =
-  { ok: true; value: T } | { ok: false; error: 'timeout' | 'unavailable' | 'refused' | 'not_found' };
+export type GatewayError =
+  | 'timeout'
+  | 'unavailable'
+  | 'bad_answer' // it is about another payment, has a status we do not know or has no readable amounts
+  | 'refused'
+  | 'not_found';
+export type GatewayResult<T> = { ok: true; value: T } | { ok: false; error: GatewayError };
 
 export interface GatewayClient {
   getPayment(paymentId: string): Promise<GatewayResult<GatewayPayment>>;
@@ -91,7 +96,6 @@ export interface GatewayClient {
   refund(paymentId: string, idempotencyKey: string): Promise<GatewayResult<GatewayPayment>>;
 }
 
-/** server/gateway/index.ts exports startGateway(): Promise<Gateway> */
 export interface Gateway {
   url: string; // http://127.0.0.1:<port>
   secret: string; // for signing, new on every start
@@ -114,24 +118,28 @@ export interface ToolResult {
   facts: TimelineEntry[];
   lines: ReceiptLine[];
   summary: Localized;
-  gatewayPayment?: GatewayPayment; // set by ask_gateway, the policy needs it
+  gatewayPayment?: GatewayPayment | null; // only from ask_gateway, the policy needs it. null: no answer
 }
 
 /* ---------- policy ---------- */
 
 export type PolicyResult = { ok: true } | { ok: false; code: string; reason: Localized };
 
-/** server/policy.ts exports checkFix(kind, cause, input): PolicyResult. A pure function. */
+/** null: DemoPay was asked about this payment and did not answer. undefined: it was not asked. */
+type Answer = GatewayPayment | null | undefined;
+
 export interface PolicyInput {
   payment: PaymentRow;
   invoice: InvoiceRow;
-  gateway: GatewayPayment | null; // DemoPay's answer for this payment, null if it was not asked or did not answer
-  siblings: { payment: PaymentRow; gateway: GatewayPayment | null }[]; // other payments of the same invoice
+  gateway: Answer;
+  siblings: { payment: PaymentRow; gateway: Answer }[]; // other payments of the same invoice
 }
+
+/** What DemoPay said in one run, by payment id. */
+export type Answers = ReadonlyMap<string, GatewayPayment | null>;
 
 /* ---------- one visitor's shop ---------- */
 
-/** server/shop.ts exports createShop(options): Shop */
 export interface ShopOptions {
   merchantId: string; // DemoPay has to know it before the first request
   clock: Clock;
@@ -142,7 +150,7 @@ export interface Shop {
   now(): Date;
   listTickets(): TicketSummary[]; // newest first
   ticket(id: string): Omit<TicketDetails, 'run'> | null;
-  setTicketState(id: string, state: TicketState): void;
+  setTicketState(id: string, state: TicketState): void; // a fixed ticket stays fixed
 
   /** For the check of the reply: names and emails that must not appear in it. */
   otherPeople(ticketId: string): { name: string; email: string }[];
@@ -150,23 +158,34 @@ export interface Shop {
   /** Validates the input. Never throws because of what the model sent: a bad input gives ok: false with a clear message. */
   runTool(ticketId: string, tool: ToolName, input: Record<string, unknown>): Promise<ToolResult>;
 
-  /** Section 3 of SPEC.md. `answers`: what DemoPay said in this run, by payment id. */
+  /** Section 3 of SPEC.md. `paymentId`: the payment to change, or the one the case is about if nothing changes. */
   checkFix(
     ticketId: string,
     fix: { kind: FixKind; paymentId: string | null },
     cause: Cause,
-    answers: ReadonlyMap<string, GatewayPayment>,
+    answers: Answers,
   ): PolicyResult;
 
+  /** For a new investigation. Closes the proposals that still wait, or says why the ticket has to wait itself. */
+  replaceProposals(ticketId: string): Localized | null;
   createProposal(ticketId: string, runId: string, verdict: Verdict): Proposal; // only for fixes that change data
   proposal(id: string): Proposal | null;
   confirm(id: string): Promise<Proposal>; // section 4 of SPEC.md
   reject(id: string): Proposal;
 
   close(): void;
+  readonly closed: boolean;
 }
 
 /* ---------- the model behind the agent ---------- */
+
+/** As the API counts them: `input` was read at the full price, the other two went through the cache. */
+export interface Tokens {
+  input: number;
+  cacheWrite: number;
+  cacheRead: number;
+  output: number;
+}
 
 export interface ModelCall {
   id: string;
@@ -177,6 +196,7 @@ export interface ModelCall {
 export interface ModelTurn {
   calls: ModelCall[];
   ms: number;
+  tokens?: Tokens;
 }
 
 export interface ModelTask {
@@ -213,7 +233,6 @@ export class ModelError extends Error {
 
 /* ---------- one run ---------- */
 
-/** server/agent/loop.ts exports investigate(options): Promise<Investigation> */
 export interface InvestigateOptions {
   shop: Shop;
   model: Model;
@@ -230,4 +249,5 @@ export interface InvestigateOptions {
 export interface Investigation {
   events: RunEvent[];
   turns: Recording['turns']; // what to save in a recording
+  tokens: Tokens | null; // of the whole run, null if the model does not report them
 }

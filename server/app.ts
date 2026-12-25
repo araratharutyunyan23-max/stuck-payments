@@ -59,10 +59,8 @@ export function createApp(parts: AppParts): express.Express {
     const sandbox = sandboxes.find(readCookie(req, COOKIE));
     const demoNow = (sandbox?.shop ?? parts.createClock()).now().toISOString();
     const activeRun = sandbox?.activeRun ?? null;
-    res.json({
-      ...{ source, model, recordedAt, demoNow, activeRun },
-      ...{ evals: parts.evals, repoUrl: config.repoUrl },
-    });
+    const { evals } = parts;
+    res.json({ source, model, recordedAt, demoNow, activeRun, evals, repoUrl: config.repoUrl });
   });
 
   const openSandbox = (req: Request, res: Response): Sandbox => {
@@ -99,6 +97,8 @@ export function createApp(parts: AppParts): express.Express {
     if (ticket.state === 'fixed') refuse(TICKET_IS_FIXED);
     const model = models.forTicket(ticket.id, lang) ?? refuse(noRecording(sandbox.shop, models));
     insistOn(limits.takeRun(sandbox.id, req.ip ?? ''), 'too_many_runs', res);
+    const unfinished = sandbox.shop.replaceProposals(ticket.id);
+    if (unfinished) refuse({ status: 409, code: 'refund_not_known', message: unfinished });
     res.status(201).json({ runId: sandbox.startRun(ticket.id, lang, model).id });
   });
 
@@ -110,7 +110,11 @@ export function createApp(parts: AppParts): express.Express {
   api.post('/proposals/:id/confirm', async (req, res: Response<Proposal>) => {
     const { shop } = sandboxOf(req, res);
     const proposal = shop.proposal(req.params.id) ?? refuse(NOT_FOUND);
-    res.json(await shop.confirm(proposal.id));
+    const confirmed = await shop.confirm(proposal.id).catch((error: unknown) => {
+      if (shop.closed) refuse(NOT_FOUND); // the visitor started over while DemoPay was asked
+      throw error;
+    });
+    res.json(confirmed);
   });
 
   api.post('/proposals/:id/reject', (req, res: Response<Proposal>) => {
@@ -120,7 +124,9 @@ export function createApp(parts: AppParts): express.Express {
   });
 
   api.post('/reset', (req, res: Response<{ ok: true }>) => {
-    sandboxOf(req, res).reset();
+    const sandbox = sandboxOf(req, res);
+    insistOn(limits.takeSandbox(req.ip ?? ''), 'too_many_sandboxes', res);
+    sandbox.reset();
     res.json({ ok: true });
   });
 
@@ -280,8 +286,8 @@ const TICKET_IS_FIXED: Refusal = {
   status: 409,
   code: 'ticket_is_fixed',
   message: {
-    en: 'This ticket is already fixed. Start over to investigate it again.',
-    ru: 'Это обращение уже решено. Чтобы разобрать его ещё раз, начните сначала.',
+    en: 'This ticket is already fixed. Press "Start over" to investigate it again.',
+    ru: 'Это обращение уже решено. Чтобы разобрать его ещё раз, нажмите «Начать заново».',
   },
 };
 function noRecording(shop: Shop, models: ModelSource): Refusal {

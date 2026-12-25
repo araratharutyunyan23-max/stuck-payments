@@ -46,7 +46,9 @@ describe('the recorder', () => {
   async function recordWith(demoPay: Gateway, scripts: ScriptedTurn[][]) {
     const models = scripts.map(scriptedModel);
     const model: Model = {
-      ...{ source: 'live', name: 'scripted', recordedAt: null },
+      source: 'live',
+      name: 'scripted',
+      recordedAt: null,
       open(task) {
         const next = models.shift();
         if (!next) throw new Error('The recorder tried more often than the test expects');
@@ -55,14 +57,12 @@ describe('the recorder', () => {
     };
     const reported: Attempt[] = [];
     const result = await recordTicket({
-      ...{
-        gateway: demoPay,
-        model,
-        dir,
-        effort: 'medium',
-        source: 'claude-cli' as const,
-        lang: 'en' as const,
-      },
+      gateway: demoPay,
+      model,
+      dir,
+      effort: 'medium',
+      source: 'claude-cli',
+      lang: 'en',
       expected: caseFor('T-103'),
       signal: new AbortController().signal,
       onAttempt: (attempt) => reported.push(attempt),
@@ -77,7 +77,11 @@ describe('the recorder', () => {
 
     const recording: Recording = JSON.parse(readFileSync(join(dir, 'T-103.en.json'), 'utf8'));
     expect(recording).toMatchObject({
-      ...{ ticketId: 'T-103', lang: 'en', model: 'scripted', effort: 'medium', source: 'claude-cli' },
+      ticketId: 'T-103',
+      lang: 'en',
+      model: 'scripted',
+      effort: 'medium',
+      source: 'claude-cli',
     });
     expect(recording.turns.map(({ calls }) => calls.map(({ tool }) => tool))).toEqual([
       ['find_payments', 'ask_gateway'],

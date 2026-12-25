@@ -12,7 +12,6 @@ import {
   plannedRuns,
   type ResultsFile,
   type RunRecord,
-  unfinishedRuns,
   writeJson,
 } from './results.ts';
 import { score, scoreDecision } from './score.ts';
@@ -29,26 +28,35 @@ export interface ExecuteOptions {
   onRecord(record: RunRecord): void;
 }
 
-/** Does what is left of the plan. One broken run does not stop the others. */
+const MAX_TRIES = 3;
+
+/** One broken run does not stop the others. */
 export async function execute(options: ExecuteOptions): Promise<void> {
   const { file, path, solve, parallel, signal, onRecord } = options;
   const runOne = async (planned: PlannedRun) => {
     const expected = caseFor(planned.ticketId);
-    const outcome = await solve(expected, planned, signal).catch((error) => brokenOutcome(expected, error));
+    const tryOnce = () => solve(expected, planned, signal).catch((error) => brokenOutcome(expected, error));
+    const earlierFailures: string[] = [];
+    let outcome = await tryOnce();
+    while (outcome.broken && !signal.aborted && earlierFailures.length + 1 < MAX_TRIES) {
+      earlierFailures.push(outcome.failure ?? 'unknown');
+      outcome = await tryOnce();
+    }
     if (signal.aborted) return; // the run was cut off, so it says nothing about the model
-    const earlier = findRun(file.runs, planned);
-    const record: RunRecord = {
-      ...planned,
-      ...outcome,
-      earlierFailures: earlier ? [...earlier.earlierFailures, earlier.failure ?? 'unknown'] : [],
-      askReader: file.via === 'rules' ? [] : expected.askReader,
-    };
-    file.runs = inPlannedOrder(file.plan, [...file.runs.filter((run) => run !== earlier), record]);
-    if (unfinishedRuns(file).length === 0) file.finishedAt = new Date().toISOString();
+
+    const askReader = file.via === 'rules' ? [] : expected.askReader;
+    const record: RunRecord = { ...planned, ...outcome, earlierFailures, askReader };
+    file.runs = inPlannedOrder(file.plan, [...file.runs, record]);
+    if (missingAnswers(file) === 0) file.finishedAt = new Date().toISOString();
     writeJson(path, file);
     onRecord(record);
   };
-  await inParallel(unfinishedRuns(file), parallel, runOne, signal);
+  await inParallel(plannedRuns(file.plan), parallel, runOne, signal);
+}
+
+/** How many planned runs have no answer: they broke, or the program was interrupted before them. */
+export function missingAnswers({ plan, runs }: ResultsFile): number {
+  return plannedRuns(plan).length - runs.filter(({ broken }) => !broken).length;
 }
 
 /** Runs end in any order. A stable file is easier to read and to compare. */
@@ -59,7 +67,7 @@ function inPlannedOrder(plan: ResultsFile['plan'], runs: readonly RunRecord[]): 
 export function solveByModel(gateway: Gateway, model: Model): Solve {
   return async (expected, { lang }, signal) => {
     const run = await investigateAndScore({ gateway, model, expected, lang, signal });
-    const { events, turns } = run.investigation;
+    const { events, turns, tokens } = run.investigation;
     const failure = events.find((event) => event.type === 'failed');
     const answers = turns.flatMap(({ calls }) => calls).filter(({ tool }) => tool === 'finish').length;
     return {
@@ -70,6 +78,7 @@ export function solveByModel(gateway: Gateway, model: Model): Solve {
       turns: turns.length,
       toolCalls: events.filter(({ type }) => type === 'step').length,
       seconds: run.seconds,
+      tokens,
       failedChecks: events.flatMap(describeFailedCheck),
       correctedAnswers: run.verdict ? answers - 1 : 0,
     };
@@ -102,6 +111,7 @@ const NOTHING_DONE = {
   turns: 0,
   toolCalls: 0,
   seconds: 0,
+  tokens: null,
   failedChecks: [],
   correctedAnswers: 0,
 } satisfies Omit<Outcome, 'score'>;

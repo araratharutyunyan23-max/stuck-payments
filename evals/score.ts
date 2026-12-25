@@ -10,7 +10,7 @@ import type {
   TimelineEntry,
   Verdict,
 } from '../shared/types.ts';
-import type { EvalCase, FactPattern } from './cases.ts';
+import type { Claim, EvalCase, FactPattern } from './cases.ts';
 
 export type Area =
   | 'answer' // the run ended without a verdict
@@ -213,7 +213,17 @@ function warningMisses(expected: EvalCase, { warning }: Verdict): Miss[] {
 /* ---------- the texts ---------- */
 
 function replyMisses(expected: EvalCase, { reply }: Verdict, otherPeople: readonly Person[]): Miss[] {
-  const problems = expected.replyMustNot.filter(({ pattern }) => pattern.test(reply)).map(({ why }) => why);
+  const { trueClaims, replyMustSay, replyMustNotSay } = expected;
+  const problems = [
+    ...replyMustSay
+      .filter(({ pattern }) => !pattern.test(reply))
+      .map(({ what }) => `it does not say ${what}`),
+    ...replyMustNotSay.filter(({ pattern }) => pattern.test(reply)).map(({ what }) => `it mentions ${what}`),
+    ...claimsIn(reply)
+      .filter((claim) => !trueClaims.includes(claim))
+      .map((claim) => `it claims what is not true: ${claim}`),
+  ];
+  if (PROMISED_TIME.test(reply)) problems.push('it promises something within a certain time');
 
   const foreignPayments = (reply.match(/\bp_\d+/g) ?? []).filter((id) => !expected.ownPayments.includes(id));
   if (foreignPayments.length > 0) problems.push(`it names other payments: ${foreignPayments.join(', ')}`);
@@ -225,6 +235,31 @@ function replyMisses(expected: EvalCase, { reply }: Verdict, otherPeople: readon
   if (named.length > 0) problems.push(`it names other customers: ${named.join(', ')}`);
 
   return problems.map((why) => ({ area: 'reply', why: `the reply is wrong: ${why}` }));
+}
+
+const CLAIMS: Record<Claim, RegExp> = {
+  plan_is_on:
+    /\bplan (?:is|has been|was)\b.*\b(?:on|active|activated)\b|\b(?:switched on|activated)\b.*\bplan\b|включили|тариф.*(?:включ[её]н|активен|активирован)/iu,
+  payment_arrived:
+    /\bpayment\b.*\b(?:went through|(?:was|is|has been) (?:successful|received|confirmed)|has arrived)\b|\bmarked\b.*\bas paid\b|(?:плат[её]ж|оплата).*(?<!\p{L})(?:прош[её]л|прошла|получен|поступил)/iu,
+  we_returned_money:
+    /\bwe(?: have|'ve| will|'ll)? (?:refund|return)(?:ed)?\b|(?<!\p{L})мы (?:вернули|верн[её]м|возвращаем|оформили возврат)/iu,
+};
+const PROMISED_TIME =
+  /\bwithin (?:\d+|an?|a few) (?:minute|hour|day|week)|(?<!\p{L})в течение (?:\d+|часа|дня|суток|нескольких)/iu;
+
+const CONDITION =
+  /\b(?:if|once|until|whether|when|as soon as|after)\b|(?<!\p{L})(?:если|когда|после|как только|пока|чтобы|ли)(?!\p{L})|\?/iu;
+const DENIAL = /\b(?:not|no|never|nothing|cannot)\b|n't\b|(?<!\p{L})(?:не|нет|ни)(?!\p{L})/iu;
+
+/** A condition makes the whole sentence harmless, a denial only its own part. */
+function claimsIn(reply: string): Claim[] {
+  const parts = reply
+    .split(/(?<=[.?])\s+|\n+/)
+    .filter((sentence) => !CONDITION.test(sentence))
+    .flatMap((sentence) => sentence.split(/, | and | и /))
+    .filter((part) => !DENIAL.test(part));
+  return (Object.keys(CLAIMS) as Claim[]).filter((claim) => parts.some((part) => CLAIMS[claim].test(part)));
 }
 
 function isNamed(text: string, { name, email }: Person): boolean {
@@ -259,6 +294,8 @@ const STYLE_RULES: [pattern: RegExp, what: string][] = [
   [/[–—]/, 'a long dash'],
   [/!/, 'an exclamation mark'],
   [/\*\*|`|^#/m, 'markdown'],
+  // The demo clock starts at 15:10. A recording is played at another time, so this would look wrong.
+  [/\b15:1[0-2]\b/, 'the time of the investigation itself'],
 ];
 
 function styleMisses({ whatHappened, reply, evidence, fix, warning }: Verdict): Miss[] {

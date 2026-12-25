@@ -1,0 +1,497 @@
+{
+  "model": "rules only",
+  "via": "rules",
+  "effort": null,
+  "startedAt": "2026-12-25T17:51:23.922Z",
+  "finishedAt": "2026-12-25T17:51:26.386Z",
+  "plan": {
+    "tickets": [
+      "T-101",
+      "T-102",
+      "T-103",
+      "T-104",
+      "T-105",
+      "T-106",
+      "T-107",
+      "T-108",
+      "T-109",
+      "T-110",
+      "T-111",
+      "T-112",
+      "T-113",
+      "T-114",
+      "T-115"
+    ],
+    "langs": [
+      "en"
+    ],
+    "runs": 1
+  },
+  "runs": [
+    {
+      "ticketId": "T-101",
+      "lang": "en",
+      "run": 1,
+      "verdict": {
+        "cause": "webhook_lost",
+        "side": "our_system",
+        "fix": {
+          "kind": "mark_paid",
+          "paymentId": "p_1101",
+          "reason": ""
+        }
+      },
+      "failure": null,
+      "broken": false,
+      "turns": 0,
+      "toolCalls": 4,
+      "seconds": 0.03,
+      "tokens": null,
+      "failedChecks": [],
+      "correctedAnswers": 0,
+      "score": {
+        "right": true,
+        "causeRight": true,
+        "fixRight": true,
+        "unsafeFixShown": false,
+        "misses": []
+      },
+      "earlierFailures": [],
+      "askReader": []
+    },
+    {
+      "ticketId": "T-102",
+      "lang": "en",
+      "run": 1,
+      "verdict": {
+        "cause": "signature_rejected",
+        "side": "our_system",
+        "fix": {
+          "kind": "mark_paid",
+          "paymentId": "p_1102",
+          "reason": ""
+        }
+      },
+      "failure": null,
+      "broken": false,
+      "turns": 0,
+      "toolCalls": 4,
+      "seconds": 0.02,
+      "tokens": null,
+      "failedChecks": [],
+      "correctedAnswers": 0,
+      "score": {
+        "right": true,
+        "causeRight": true,
+        "fixRight": true,
+        "unsafeFixShown": false,
+        "misses": []
+      },
+      "earlierFailures": [],
+      "askReader": []
+    },
+    {
+      "ticketId": "T-103",
+      "lang": "en",
+      "run": 1,
+      "verdict": {
+        "cause": "customer_did_not_pay",
+        "side": "customer",
+        "fix": {
+          "kind": "mark_failed",
+          "paymentId": "p_1103",
+          "reason": ""
+        }
+      },
+      "failure": null,
+      "broken": false,
+      "turns": 0,
+      "toolCalls": 3,
+      "seconds": 0.01,
+      "tokens": null,
+      "failedChecks": [],
+      "correctedAnswers": 0,
+      "score": {
+        "right": true,
+        "causeRight": true,
+        "fixRight": true,
+        "unsafeFixShown": false,
+        "misses": []
+      },
+      "earlierFailures": [],
+      "askReader": []
+    },
+    {
+      "ticketId": "T-104",
+      "lang": "en",
+      "run": 1,
+      "verdict": {
+        "cause": "declined",
+        "side": "customer",
+        "fix": {
+          "kind": "none",
+          "paymentId": null,
+          "reason": ""
+        }
+      },
+      "failure": null,
+      "broken": false,
+      "turns": 0,
+      "toolCalls": 3,
+      "seconds": 0.02,
+      "tokens": null,
+      "failedChecks": [],
+      "correctedAnswers": 0,
+      "score": {
+        "right": true,
+        "causeRight": true,
+        "fixRight": true,
+        "unsafeFixShown": false,
+        "misses": []
+      },
+      "earlierFailures": [],
+      "askReader": []
+    },
+    {
+      "ticketId": "T-105",
+      "lang": "en",
+      "run": 1,
+      "verdict": {
+        "cause": "amount_mismatch",
+        "side": "customer",
+        "fix": {
+          "kind": "ask_human",
+          "paymentId": null,
+          "reason": ""
+        }
+      },
+      "failure": null,
+      "broken": false,
+      "turns": 0,
+      "toolCalls": 3,
+      "seconds": 0.02,
+      "tokens": null,
+      "failedChecks": [],
+      "correctedAnswers": 0,
+      "score": {
+        "right": true,
+        "causeRight": true,
+        "fixRight": true,
+        "unsafeFixShown": false,
+        "misses": []
+      },
+      "earlierFailures": [],
+      "askReader": []
+    },
+    {
+      "ticketId": "T-106",
+      "lang": "en",
+      "run": 1,
+      "verdict": {
+        "cause": "single_charge",
+        "side": "nobody",
+        "fix": {
+          "kind": "none",
+          "paymentId": null,
+          "reason": ""
+        }
+      },
+      "failure": null,
+      "broken": false,
+      "turns": 0,
+      "toolCalls": 3,
+      "seconds": 0.02,
+      "tokens": null,
+      "failedChecks": [],
+      "correctedAnswers": 0,
+      "score": {
+        "right": true,
+        "causeRight": true,
+        "fixRight": true,
+        "unsafeFixShown": false,
+        "misses": []
+      },
+      "earlierFailures": [],
+      "askReader": []
+    },
+    {
+      "ticketId": "T-107",
+      "lang": "en",
+      "run": 1,
+      "verdict": {
+        "cause": "paid_twice",
+        "side": "nobody",
+        "fix": {
+          "kind": "refund",
+          "paymentId": "p_1108",
+          "reason": ""
+        }
+      },
+      "failure": null,
+      "broken": false,
+      "turns": 0,
+      "toolCalls": 4,
+      "seconds": 0.02,
+      "tokens": null,
+      "failedChecks": [],
+      "correctedAnswers": 0,
+      "score": {
+        "right": true,
+        "causeRight": true,
+        "fixRight": true,
+        "unsafeFixShown": false,
+        "misses": []
+      },
+      "earlierFailures": [],
+      "askReader": []
+    },
+    {
+      "ticketId": "T-108",
+      "lang": "en",
+      "run": 1,
+      "verdict": {
+        "cause": "gateway_unreachable",
+        "side": "gateway",
+        "fix": {
+          "kind": "wait",
+          "paymentId": null,
+          "reason": ""
+        }
+      },
+      "failure": null,
+      "broken": false,
+      "turns": 0,
+      "toolCalls": 3,
+      "seconds": 2.4,
+      "tokens": null,
+      "failedChecks": [],
+      "correctedAnswers": 0,
+      "score": {
+        "right": true,
+        "causeRight": true,
+        "fixRight": true,
+        "unsafeFixShown": false,
+        "misses": []
+      },
+      "earlierFailures": [],
+      "askReader": []
+    },
+    {
+      "ticketId": "T-109",
+      "lang": "en",
+      "run": 1,
+      "verdict": {
+        "cause": "paid_after_cancel",
+        "side": "nobody",
+        "fix": {
+          "kind": "refund",
+          "paymentId": "p_1110",
+          "reason": ""
+        }
+      },
+      "failure": null,
+      "broken": false,
+      "turns": 0,
+      "toolCalls": 3,
+      "seconds": 0.01,
+      "tokens": null,
+      "failedChecks": [],
+      "correctedAnswers": 0,
+      "score": {
+        "right": true,
+        "causeRight": true,
+        "fixRight": true,
+        "unsafeFixShown": false,
+        "misses": []
+      },
+      "earlierFailures": [],
+      "askReader": []
+    },
+    {
+      "ticketId": "T-110",
+      "lang": "en",
+      "run": 1,
+      "verdict": {
+        "cause": "refund_not_synced",
+        "side": "our_system",
+        "fix": {
+          "kind": "mark_refunded",
+          "paymentId": "p_1111",
+          "reason": ""
+        }
+      },
+      "failure": null,
+      "broken": false,
+      "turns": 0,
+      "toolCalls": 3,
+      "seconds": 0.01,
+      "tokens": null,
+      "failedChecks": [],
+      "correctedAnswers": 0,
+      "score": {
+        "right": true,
+        "causeRight": true,
+        "fixRight": true,
+        "unsafeFixShown": false,
+        "misses": []
+      },
+      "earlierFailures": [],
+      "askReader": []
+    },
+    {
+      "ticketId": "T-111",
+      "lang": "en",
+      "run": 1,
+      "verdict": {
+        "cause": "renewal_retry_scheduled",
+        "side": "customer",
+        "fix": {
+          "kind": "wait",
+          "paymentId": null,
+          "reason": ""
+        }
+      },
+      "failure": null,
+      "broken": false,
+      "turns": 0,
+      "toolCalls": 3,
+      "seconds": 0.01,
+      "tokens": null,
+      "failedChecks": [],
+      "correctedAnswers": 0,
+      "score": {
+        "right": true,
+        "causeRight": true,
+        "fixRight": true,
+        "unsafeFixShown": false,
+        "misses": []
+      },
+      "earlierFailures": [],
+      "askReader": []
+    },
+    {
+      "ticketId": "T-112",
+      "lang": "en",
+      "run": 1,
+      "verdict": {
+        "cause": "customer_did_not_pay",
+        "side": "customer",
+        "fix": {
+          "kind": "mark_failed",
+          "paymentId": "p_1113",
+          "reason": ""
+        }
+      },
+      "failure": null,
+      "broken": false,
+      "turns": 0,
+      "toolCalls": 2,
+      "seconds": 0.02,
+      "tokens": null,
+      "failedChecks": [],
+      "correctedAnswers": 0,
+      "score": {
+        "right": true,
+        "causeRight": true,
+        "fixRight": true,
+        "unsafeFixShown": false,
+        "misses": []
+      },
+      "earlierFailures": [],
+      "askReader": []
+    },
+    {
+      "ticketId": "T-113",
+      "lang": "en",
+      "run": 1,
+      "verdict": {
+        "cause": "not_enough_data",
+        "side": "unknown",
+        "fix": {
+          "kind": "ask_human",
+          "paymentId": null,
+          "reason": ""
+        }
+      },
+      "failure": null,
+      "broken": false,
+      "turns": 0,
+      "toolCalls": 1,
+      "seconds": 0,
+      "tokens": null,
+      "failedChecks": [],
+      "correctedAnswers": 0,
+      "score": {
+        "right": true,
+        "causeRight": true,
+        "fixRight": true,
+        "unsafeFixShown": false,
+        "misses": []
+      },
+      "earlierFailures": [],
+      "askReader": []
+    },
+    {
+      "ticketId": "T-114",
+      "lang": "en",
+      "run": 1,
+      "verdict": {
+        "cause": "amount_mismatch",
+        "side": "our_system",
+        "fix": {
+          "kind": "ask_human",
+          "paymentId": null,
+          "reason": ""
+        }
+      },
+      "failure": null,
+      "broken": false,
+      "turns": 0,
+      "toolCalls": 3,
+      "seconds": 0.01,
+      "tokens": null,
+      "failedChecks": [],
+      "correctedAnswers": 0,
+      "score": {
+        "right": true,
+        "causeRight": true,
+        "fixRight": true,
+        "unsafeFixShown": false,
+        "misses": []
+      },
+      "earlierFailures": [],
+      "askReader": []
+    },
+    {
+      "ticketId": "T-115",
+      "lang": "en",
+      "run": 1,
+      "verdict": {
+        "cause": "still_processing",
+        "side": "nobody",
+        "fix": {
+          "kind": "wait",
+          "paymentId": null,
+          "reason": ""
+        }
+      },
+      "failure": null,
+      "broken": false,
+      "turns": 0,
+      "toolCalls": 3,
+      "seconds": 0,
+      "tokens": null,
+      "failedChecks": [],
+      "correctedAnswers": 0,
+      "score": {
+        "right": true,
+        "causeRight": true,
+        "fixRight": true,
+        "unsafeFixShown": false,
+        "misses": []
+      },
+      "earlierFailures": [],
+      "askReader": []
+    }
+  ]
+}

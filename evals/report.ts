@@ -1,7 +1,7 @@
 // Tables of the results. Markdown is readable both in the README and in a terminal.
 
 import { CASES } from './cases.ts';
-import { type ResultsFile, type RunRecord, summarize } from './results.ts';
+import { median, type ResultsFile, type RunRecord, summarize } from './results.ts';
 
 export function markdownTable(header: readonly string[], rows: readonly (readonly string[])[]): string {
   const widths = header.map((title, column) =>
@@ -21,6 +21,21 @@ function nameOf({ model, via }: ResultsFile): string {
   return via === 'recorded' ? `${model}, replay` : model;
 }
 
+/** A result says little without the way it was made. */
+function madeWith({ via, effort }: ResultsFile): string {
+  if (via === 'rules') return 'ordinary code';
+  if (via === 'recorded') return 'recordings';
+  return `${via === 'cli' ? 'Claude Code' : 'Anthropic API'}, effort ${effort}`;
+}
+
+/** "41200 / 2100": everything the model read, from the cache or not, and everything it wrote. */
+function medianTokens({ runs }: ResultsFile): string {
+  const all = runs.flatMap(({ tokens }) => tokens ?? []);
+  if (all.length === 0) return 'none';
+  const read = median(all.map(({ input, cacheWrite, cacheRead }) => input + cacheWrite + cacheRead));
+  return `${Math.round(read)} / ${Math.round(median(all.map(({ output }) => output)))}`;
+}
+
 /** One row per model. */
 export function summaryTable(files: readonly ResultsFile[]): string {
   const rows = files.map((file) => {
@@ -29,6 +44,7 @@ export function summaryTable(files: readonly ResultsFile[]): string {
     const count = (test: (run: RunRecord) => boolean) => file.runs.filter(test).length;
     return [
       nameOf(file),
+      madeWith(file),
       `${causeRight} of ${runs}`,
       `${fixRight} of ${runs}`,
       String(unsafeFixesShown),
@@ -37,19 +53,22 @@ export function summaryTable(files: readonly ResultsFile[]): string {
       String(count(({ verdict }) => verdict === null)),
       medianSeconds.toFixed(1),
       String(medianToolCalls),
+      medianTokens(file),
     ];
   });
   return markdownTable(
     [
       'Model',
+      'Made with',
       'Cause right',
       'Fix right',
       'Unsafe fixes shown',
-      'Everything right, texts too',
+      'Passed all automatic checks',
       'Corrected after a check',
       'No verdict',
       'Median seconds',
       'Median tool calls',
+      'Median tokens in / out',
     ],
     rows,
   );

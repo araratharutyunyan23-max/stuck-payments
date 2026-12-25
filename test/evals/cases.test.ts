@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CASES, type EvalCase } from '../../evals/cases.ts';
 import { withFreshShop } from '../../evals/harness.ts';
 import { score } from '../../evals/score.ts';
-import type { Gateway, Shop, ToolResult } from '../../server/contract.ts';
+import type { Gateway, GatewayPayment, Shop, ToolResult } from '../../server/contract.ts';
 import { startGateway } from '../../server/gateway/index.ts';
 import type { RunEvent, TimelineEntry, ToolName, Verdict } from '../../shared/types.ts';
 
@@ -22,7 +22,9 @@ function readAll(shop: Shop, { ticketId, ownPayments }: EvalCase): Promise<ToolR
     ownPayments.flatMap((paymentId) => [
       ...TOOLS.map((tool) => shop.runTool(ticketId, tool, { paymentId })),
       shop.runTool(ticketId, 'read_app_log', {
-        ...{ from: '2026-12-16T00:00:00Z', to: '2026-12-23T15:10:00Z', contains: paymentId },
+        from: '2026-12-16T00:00:00Z',
+        to: '2026-12-23T15:10:00Z',
+        contains: paymentId,
       }),
     ]),
   );
@@ -32,14 +34,27 @@ function readAll(shop: Shop, { ticketId, ownPayments }: EvalCase): Promise<ToolR
 function runThatCites(facts: TimelineEntry[], alsoAffected: string[]): RunEvent[] {
   const nothing = { en: '', ru: '' };
   const verdict: Verdict = {
-    ...{ paymentId: null, cause: 'not_enough_data', side: 'unknown', whatHappened: '', reply: '' },
-    ...{ alsoAffected, warning: null, fix: { kind: 'none', paymentId: null, reason: '' } },
+    paymentId: null,
+    cause: 'not_enough_data',
+    side: 'unknown',
+    whatHappened: '',
+    reply: '',
+    alsoAffected,
+    warning: null,
+    fix: { kind: 'none', paymentId: null, reason: '' },
     evidence: facts.map(({ ref }) => ({ ref, why: '' })),
   };
   return [
     {
-      ...{ type: 'step', n: 1, tool: 'get_payment', input: {}, ok: true, ms: 1 },
-      ...{ summary: nothing, lines: [], facts },
+      type: 'step',
+      n: 1,
+      tool: 'get_payment',
+      input: {},
+      ok: true,
+      ms: 1,
+      summary: nothing,
+      lines: [],
+      facts,
     },
     { type: 'verdict', verdict, proposal: null },
   ];
@@ -88,14 +103,15 @@ describe('expected answers and the demo data', { timeout: 20_000 }, () => {
 
   it.each(CASES)('$ticketId expects a fix that the policy allows', async (expected) => {
     await withFreshShop(gateway, async (shop) => {
-      const answers = new Map(
-        (await readAll(shop, expected)).flatMap(({ gatewayPayment: answer }) =>
-          answer ? [[answer.id, answer] as const] : [],
-        ),
-      );
+      const answers = new Map<string, GatewayPayment | null>();
+      for (const paymentId of expected.ownPayments) {
+        const { gatewayPayment } = await shop.runTool(expected.ticketId, 'ask_gateway', { paymentId });
+        if (gatewayPayment !== undefined) answers.set(paymentId, gatewayPayment);
+      }
       for (const cause of expected.causes) {
         for (const { kind, payments } of expected.fixes) {
           for (const paymentId of payments) {
+            if (paymentId === null && cause !== 'not_enough_data') continue; // the verdict names the payment
             const result = shop.checkFix(expected.ticketId, { kind, paymentId }, cause, answers);
             expect([kind, paymentId, result]).toEqual([kind, paymentId, { ok: true }]);
           }

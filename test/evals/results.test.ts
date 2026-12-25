@@ -12,7 +12,6 @@ import {
   type RunRecord,
   resultsFileName,
   summarize,
-  unfinishedRuns,
   writeJson,
   writeSummary,
 } from '../../evals/results.ts';
@@ -32,6 +31,7 @@ function record(changes: Partial<RunRecord> = {}): RunRecord {
     turns: 4,
     toolCalls: 6,
     seconds: 20,
+    tokens: null,
     failedChecks: [],
     correctedAnswers: 0,
     askReader: [],
@@ -114,24 +114,9 @@ describe('numbers', () => {
   });
 });
 
-describe('what is left after an interruption', () => {
-  const plan: ResultsFile['plan'] = { tickets: ['T-101', 'T-102'], langs: ['en', 'ru'], runs: 1 };
-
-  it('plans every ticket in every language', () => {
-    expect(plannedRuns({ ...plan, runs: 2 })).toHaveLength(8);
-  });
-
-  it('keeps wrong answers and tries broken runs again, but not for ever', () => {
-    const runs = [
-      record({ failure: 'checks_failed' }),
-      record({ lang: 'ru', broken: true }),
-      record({ ticketId: 'T-102', broken: true, earlierFailures: ['no answer', 'no answer'] }),
-    ];
-    expect(unfinishedRuns(resultsFile({ plan, runs }))).toEqual([
-      { ticketId: 'T-101', lang: 'ru', run: 1 },
-      { ticketId: 'T-102', lang: 'ru', run: 1 },
-    ]);
-  });
+it('plans every ticket in every language', () => {
+  const plan: ResultsFile['plan'] = { tickets: ['T-101', 'T-102'], langs: ['en', 'ru'], runs: 2 };
+  expect(plannedRuns(plan)).toHaveLength(8);
 });
 
 describe('files', () => {

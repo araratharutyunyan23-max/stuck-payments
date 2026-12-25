@@ -1,4 +1,4 @@
-// The same work without a model: what a good engineer would write in half a day with SPEC.md on the desk.
+// The same work without a model: about 190 lines of ordinary code, written with SPEC.md on the desk.
 //
 // It reads the same data through the same tools, and its fix goes through the same policy. It compares only
 // statuses, amounts and times. Of the customer's message it takes two things a simple search can find:
@@ -10,6 +10,7 @@
 // for a person, the reply to the customer and a warning about a strange message.
 
 import type { GatewayPayment, GatewayStatus, PaymentStatus, Shop, ToolResult } from '../server/contract.ts';
+import { changesData } from '../server/policy.ts';
 import type { Cause, FixKind, Side, ToolName } from '../shared/types.ts';
 import type { Decision } from './score.ts';
 
@@ -117,7 +118,7 @@ function askHuman({ cause, side }: Decision): Decision {
 }
 
 function passesPolicy({ shop, ticketId, answers }: Reader, { fix, cause }: Decision): boolean {
-  return shop.checkFix(ticketId, fix, cause, answers).ok;
+  return !changesData(fix.kind) || shop.checkFix(ticketId, fix, cause, answers).ok;
 }
 
 /* ---------- the data: the fields of the tools that the rules use ---------- */

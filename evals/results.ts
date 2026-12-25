@@ -4,6 +4,7 @@ import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Effort } from '../server/agent/models/anthropic.ts';
+import type { Tokens } from '../server/contract.ts';
 import type { EvalSummary, Lang } from '../shared/types.ts';
 import { LANGS } from './args.ts';
 import { CASES } from './cases.ts';
@@ -19,12 +20,13 @@ export interface RunRecord {
   score: Score;
   verdict: Decision | null; // for a model the whole verdict with all texts
   failure: string | null;
-  /** The model or the program broke, so there was no answer to judge. --resume tries such a run again. */
+  /** The model or the program broke three times, so there was no answer to judge. */
   broken: boolean;
-  earlierFailures: string[]; // what went wrong before --resume tried again
+  earlierFailures: string[]; // what broke before a try that worked
   turns: number;
   toolCalls: number;
   seconds: number;
+  tokens: Tokens | null; // of the whole run, as the model source counts them
   failedChecks: string[];
   correctedAnswers: number; // verdicts that the checks sent back before they accepted one
   askReader: string[];
@@ -35,7 +37,7 @@ export interface ResultsFile {
   via: 'cli' | 'anthropic' | 'recorded' | 'rules';
   effort: Effort | null; // only a live model has it
   startedAt: string;
-  finishedAt: string | null;
+  finishedAt: string | null; // null: interrupted, or a run has no answer
   plan: { tickets: string[]; langs: Lang[]; runs: number };
   runs: RunRecord[];
 }
@@ -53,16 +55,6 @@ export function findRun(runs: readonly RunRecord[], wanted: PlannedRun): RunReco
   return runs.find(
     ({ ticketId, lang, run }) => ticketId === wanted.ticketId && lang === wanted.lang && run === wanted.run,
   );
-}
-
-const MAX_TRIES = 3;
-
-/** What --resume still has to do. A run that broke three times stays in the results as a run without an answer. */
-export function unfinishedRuns(file: ResultsFile): PlannedRun[] {
-  return plannedRuns(file.plan).filter((planned) => {
-    const record = findRun(file.runs, planned);
-    return !record || (record.broken && record.earlierFailures.length + 1 < MAX_TRIES);
-  });
 }
 
 /* ---------- files ---------- */

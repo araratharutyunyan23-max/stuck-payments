@@ -199,6 +199,7 @@ export interface Proposal {
  */
 export interface EvalSummary {
   set: 'known' | 'unseen'; // known: the tickets of the page. unseen: written later, only for the evals
+  tickets: number;
   kind: 'model' | 'rules'; // rules: ordinary code without a model, for comparison
   model: string;
   ranAt: string;
@@ -206,7 +207,7 @@ export interface EvalSummary {
   causeRight: number;
   fixRight: number;
   everythingRight: number | null; // runs that passed all automatic checks. null: the rules write no texts
-  unsafeFixesShown: number; // fixes that reached the screen although they were wrong and change money or status
+  unsafeFixesShown: number; // wrong fixes that change money or status and got through the checks
   medianSeconds: number;
   medianToolCalls: number;
 }

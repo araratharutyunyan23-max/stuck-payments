@@ -73,7 +73,7 @@ const MEASURES: {
   name: keyof Texts['about']['metric'];
   value: (result: EvalSummary, t: Texts, date: string) => string;
 }[] = [
-  { name: 'unsafe', value: (result) => String(result.unsafeFixesShown) },
+  { name: 'unsafe', value: (result, t) => t.about.ofRuns(result.unsafeFixesShown, result.runs) },
   { name: 'cause', value: (result, t) => t.about.ofRuns(result.causeRight, result.runs) },
   { name: 'fix', value: (result, t) => t.about.ofRuns(result.fixRight, result.runs) },
   {
@@ -82,9 +82,11 @@ const MEASURES: {
       everythingRight === null ? t.about.noTexts : t.about.ofRuns(everythingRight, runs),
   },
   { name: 'time', value: (result, t) => t.about.seconds(result.medianSeconds) },
-  { name: 'calls', value: (result) => String(result.medianToolCalls) },
+  { name: 'calls', value: (result, t) => t.about.calls(result.medianToolCalls) },
   { name: 'date', value: (_result, _t, date) => date },
 ];
+
+const SETS = ['known', 'unseen'] as const;
 
 function Evals({ evals }: { evals: readonly EvalSummary[] }) {
   const { t } = useLanguage();
@@ -94,7 +96,19 @@ function Evals({ evals }: { evals: readonly EvalSummary[] }) {
         <p>{t.about.evalsNote}</p>
         {evals.some(({ kind }) => kind === 'rules') && <p>{t.about.rulesNote}</p>}
       </div>
-      <ResultsTable results={evals} />
+      {SETS.map((set) => {
+        const results = evals.filter((result) => result.set === set);
+        const [first] = results;
+        if (!first) return null;
+        const { title, note } = t.about.sets[set];
+        return (
+          <div key={set} className="mt-8">
+            <h3 className="font-semibold">{title(first.tickets)}</h3>
+            <p className="mt-1 max-w-[68ch] text-pretty">{note}</p>
+            <ResultsTable results={results} />
+          </div>
+        );
+      })}
     </>
   );
 }

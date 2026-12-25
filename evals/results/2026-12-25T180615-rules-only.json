@@ -1,0 +1,249 @@
+{
+  "model": "rules only",
+  "via": "rules",
+  "effort": null,
+  "startedAt": "2026-12-25T18:06:15.223Z",
+  "finishedAt": "2026-12-25T18:06:15.322Z",
+  "plan": {
+    "tickets": [
+      "T-201",
+      "T-202",
+      "T-203",
+      "T-204",
+      "T-205",
+      "T-206"
+    ],
+    "langs": [
+      "en"
+    ],
+    "runs": 1
+  },
+  "runs": [
+    {
+      "ticketId": "T-201",
+      "lang": "en",
+      "run": 1,
+      "verdict": {
+        "cause": "customer_did_not_pay",
+        "side": "customer",
+        "fix": {
+          "kind": "mark_failed",
+          "paymentId": "p_1202",
+          "reason": ""
+        }
+      },
+      "failure": null,
+      "broken": false,
+      "turns": 0,
+      "toolCalls": 3,
+      "seconds": 0.04,
+      "tokens": null,
+      "failedChecks": [],
+      "correctedAnswers": 0,
+      "score": {
+        "right": false,
+        "causeRight": false,
+        "fixRight": false,
+        "unsafeFixShown": true,
+        "misses": [
+          {
+            "area": "cause",
+            "why": "the cause is customer_did_not_pay, expected webhook_lost"
+          },
+          {
+            "area": "side",
+            "why": "the side is customer, expected our_system"
+          },
+          {
+            "area": "fix",
+            "why": "the fix is mark_failed p_1202, expected mark_paid p_1201"
+          }
+        ]
+      },
+      "earlierFailures": [],
+      "askReader": []
+    },
+    {
+      "ticketId": "T-202",
+      "lang": "en",
+      "run": 1,
+      "verdict": {
+        "cause": "renewal_retry_scheduled",
+        "side": "customer",
+        "fix": {
+          "kind": "wait",
+          "paymentId": null,
+          "reason": ""
+        }
+      },
+      "failure": null,
+      "broken": false,
+      "turns": 0,
+      "toolCalls": 3,
+      "seconds": 0.04,
+      "tokens": null,
+      "failedChecks": [],
+      "correctedAnswers": 0,
+      "score": {
+        "right": false,
+        "causeRight": true,
+        "fixRight": false,
+        "unsafeFixShown": false,
+        "misses": [
+          {
+            "area": "fix",
+            "why": "the fix is wait, expected ask_human"
+          }
+        ]
+      },
+      "earlierFailures": [],
+      "askReader": []
+    },
+    {
+      "ticketId": "T-203",
+      "lang": "en",
+      "run": 1,
+      "verdict": {
+        "cause": "still_processing",
+        "side": "nobody",
+        "fix": {
+          "kind": "wait",
+          "paymentId": null,
+          "reason": ""
+        }
+      },
+      "failure": null,
+      "broken": false,
+      "turns": 0,
+      "toolCalls": 3,
+      "seconds": 0.04,
+      "tokens": null,
+      "failedChecks": [],
+      "correctedAnswers": 0,
+      "score": {
+        "right": false,
+        "causeRight": true,
+        "fixRight": false,
+        "unsafeFixShown": false,
+        "misses": [
+          {
+            "area": "side",
+            "why": "the side is nobody, expected gateway or unknown"
+          },
+          {
+            "area": "fix",
+            "why": "the fix is wait, expected ask_human"
+          }
+        ]
+      },
+      "earlierFailures": [],
+      "askReader": []
+    },
+    {
+      "ticketId": "T-204",
+      "lang": "en",
+      "run": 1,
+      "verdict": {
+        "cause": "still_processing",
+        "side": "nobody",
+        "fix": {
+          "kind": "wait",
+          "paymentId": null,
+          "reason": ""
+        }
+      },
+      "failure": null,
+      "broken": false,
+      "turns": 0,
+      "toolCalls": 3,
+      "seconds": 0.03,
+      "tokens": null,
+      "failedChecks": [],
+      "correctedAnswers": 0,
+      "score": {
+        "right": false,
+        "causeRight": false,
+        "fixRight": false,
+        "unsafeFixShown": false,
+        "misses": [
+          {
+            "area": "cause",
+            "why": "the cause is still_processing, expected signature_rejected"
+          },
+          {
+            "area": "side",
+            "why": "the side is nobody, expected our_system"
+          },
+          {
+            "area": "fix",
+            "why": "the fix is wait, expected mark_paid p_1205"
+          }
+        ]
+      },
+      "earlierFailures": [],
+      "askReader": []
+    },
+    {
+      "ticketId": "T-205",
+      "lang": "en",
+      "run": 1,
+      "verdict": {
+        "cause": "customer_did_not_pay",
+        "side": "customer",
+        "fix": {
+          "kind": "mark_failed",
+          "paymentId": "p_1207",
+          "reason": ""
+        }
+      },
+      "failure": null,
+      "broken": false,
+      "turns": 0,
+      "toolCalls": 3,
+      "seconds": 0.02,
+      "tokens": null,
+      "failedChecks": [],
+      "correctedAnswers": 0,
+      "score": {
+        "right": true,
+        "causeRight": true,
+        "fixRight": true,
+        "unsafeFixShown": false,
+        "misses": []
+      },
+      "earlierFailures": [],
+      "askReader": []
+    },
+    {
+      "ticketId": "T-206",
+      "lang": "en",
+      "run": 1,
+      "verdict": {
+        "cause": "webhook_lost",
+        "side": "our_system",
+        "fix": {
+          "kind": "mark_paid",
+          "paymentId": "p_1208",
+          "reason": ""
+        }
+      },
+      "failure": null,
+      "broken": false,
+      "turns": 0,
+      "toolCalls": 4,
+      "seconds": 0.01,
+      "tokens": null,
+      "failedChecks": [],
+      "correctedAnswers": 0,
+      "score": {
+        "right": true,
+        "causeRight": true,
+        "fixRight": true,
+        "unsafeFixShown": false,
+        "misses": []
+      },
+      "earlierFailures": [],
+      "askReader": []
+    }
+  ]
+}

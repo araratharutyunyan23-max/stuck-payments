@@ -2,6 +2,7 @@ import type {
   Cause,
   ChangingFix,
   CheckEvent,
+  EvalSummary,
   FixKind,
   Lang,
   RunFailedEvent,
@@ -152,6 +153,7 @@ export interface Texts {
     limits: readonly string[];
     evalsTitle: string;
     evalsNote: string;
+    sets: Record<EvalSummary['set'], { title: (tickets: number) => string; note: string }>;
     rulesOnly: string;
     rulesNote: string;
     metric: {
@@ -166,6 +168,7 @@ export interface Texts {
     ofRuns: (right: number, runs: number) => string;
     noTexts: string;
     seconds: (value: number) => string;
+    calls: (value: number) => string;
     code: string;
   };
 }
@@ -404,7 +407,17 @@ const en: Texts = {
     ],
     evalsTitle: 'Test results',
     evalsNote:
-      'The right answers were written down before the model saw the tickets. The model gets each ticket in both languages. The rules get it once, because they write no texts. Failed runs are counted too. The automatic checks cannot tell if a text is true. Only a person can.',
+      'The right answers were written down before a model saw the tickets. Every model gets each ticket twice, once in each language. The rules get it once, because they write no texts. Failed runs are counted too. The automatic checks cannot tell if a text is true. Only a person can.',
+    sets: {
+      known: {
+        title: (tickets) => `The ${tickets} tickets of this page`,
+        note: 'The prompt and the rules were written with these tickets at hand, so good results here prove little.',
+      },
+      unseen: {
+        title: (tickets) => `${tickets} more tickets, not shown here`,
+        note: 'They were written when the prompt and the rules were finished. The rules take the newest payment and fail when the message is about an older one. The models mostly keep waiting for a bank transfer that is five days late, because the prompt says so.',
+      },
+    },
     rulesOnly: 'rules only',
     rulesNote:
       '“Rules only” is ordinary code without a model. Its author knew these failures in advance, and the model is told about them too. For known failures such code is a good first step: it is fast and free. The model is here to understand a message in any words, to explain the cause and to write the reply.',
@@ -412,14 +425,15 @@ const en: Texts = {
       cause: 'Right cause',
       fix: 'Right fix',
       everything: 'Passed all automatic checks',
-      unsafe: 'Wrong fixes shown to a person',
-      time: 'Time, median',
-      calls: 'Tool calls, median',
+      unsafe: 'Wrong fixes that would change data',
+      time: 'Time, median of all runs',
+      calls: 'Tool calls, median of all runs',
       date: 'Date',
     },
     ofRuns: (right, runs) => `${right} of ${runs}`,
     noTexts: 'writes no texts',
     seconds: (value) => (value < 0.1 ? 'under 0.1\u00a0s' : `${value}\u00a0s`),
+    calls: String,
     code: 'Source code',
   },
 };
@@ -662,7 +676,17 @@ const ru: Texts = {
     ],
     evalsTitle: 'Результаты тестов',
     evalsNote:
-      'Правильные ответы записаны заранее, до того как модель увидела обращения. Модель разбирает каждое обращение на двух языках. Правила разбирают его один раз, потому что текстов не пишут. Неудачные запуски тоже считаются. Автоматические проверки не могут сказать, правда ли написана в тексте. Это решает только человек.',
+      'Правильные ответы записаны заранее, до того как модели увидели обращения. Каждая модель разбирает каждое обращение дважды: по разу на каждом языке. Правила разбирают его один раз, потому что текстов не пишут. Неудачные запуски тоже считаются. Автоматические проверки не могут сказать, правда ли написана в тексте. Это решает только человек.',
+    sets: {
+      known: {
+        title: (tickets) => `${tickets} обращений с этой страницы`,
+        note: 'Инструкцию для модели и правила писали, уже зная эти обращения, поэтому хороший результат здесь мало что доказывает.',
+      },
+      unseen: {
+        title: (tickets) => `Ещё ${tickets} обращений, которых здесь нет`,
+        note: 'Их написали, когда инструкция и правила были уже готовы. Правила берут самый новый платёж и ошибаются, если речь о более раннем. Модели чаще всего продолжают ждать банковский перевод, который опаздывает на пять дней: так велит инструкция.',
+      },
+    },
     rulesOnly: 'только правила',
     rulesNote:
       '«Только правила» это обычный код без модели. Его автор заранее знал все эти сбои, и модели о них тоже рассказали. Для известных сбоев такой код хорош как первый шаг: он быстрый и бесплатный. Модель нужна, чтобы понять сообщение в любых словах, объяснить причину и написать ответ клиенту.',
@@ -670,14 +694,15 @@ const ru: Texts = {
       cause: 'Верная причина',
       fix: 'Верное исправление',
       everything: 'Прошло все автопроверки',
-      unsafe: 'Неверные исправления, которые увидел человек',
-      time: 'Время, медиана',
-      calls: 'Вызовов инструментов, медиана',
+      unsafe: 'Неверные исправления, которые изменили бы данные',
+      time: 'Время, медиана всех запусков',
+      calls: 'Вызовов инструментов, медиана всех запусков',
       date: 'Дата',
     },
     ofRuns: (right, runs) => `${right} из ${runs}`,
     noTexts: 'текстов нет',
     seconds: (value) => (value < 0.1 ? 'до 0,1\u00a0с' : `${String(value).replace('.', ',')}\u00a0с`),
+    calls: (value) => String(value).replace('.', ','),
     code: 'Исходный код',
   },
 };

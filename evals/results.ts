@@ -127,6 +127,7 @@ export function summarize(file: ResultsFile): EvalSummary {
   const isModel = file.via !== 'rules';
   return {
     set: setNameOf(file),
+    tickets: file.plan.tickets.length,
     kind: isModel ? 'model' : 'rules',
     model: file.model,
     ranAt: file.finishedAt ?? file.startedAt,

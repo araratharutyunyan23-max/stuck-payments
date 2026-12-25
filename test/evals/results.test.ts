@@ -94,6 +94,7 @@ describe('numbers', () => {
     });
     expect(summarize(file)).toEqual({
       set: 'known',
+      tickets: 15,
       kind: 'model',
       model: 'model-a',
       ranAt: '2026-12-25T10:20:00.000Z',

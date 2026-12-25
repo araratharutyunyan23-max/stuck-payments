@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "rules",
+    "model": "rules only",
+    "ranAt": "2026-12-25T16:45:22.431Z",
+    "runs": 15,
+    "causeRight": 15,
+    "fixRight": 15,
+    "everythingRight": null,
+    "unsafeFixesShown": 0,
+    "medianSeconds": 0,
+    "medianToolCalls": 3
+  }
+]

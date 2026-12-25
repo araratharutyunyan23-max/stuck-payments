@@ -1,0 +1,226 @@
+[
+  {
+    "ticketId": "T-112",
+    "lang": "en",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T16:45:38.961Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 10.57,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-101",
+    "lang": "en",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T16:45:42.524Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 14.16,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-107",
+    "lang": "en",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T16:46:04.064Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 11.03,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-101",
+    "lang": "ru",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T16:46:07.225Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 14.23,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-113",
+    "lang": "ru",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T16:46:12.131Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": false,
+        "seconds": 9.62,
+        "misses": [
+          "the texts have an exclamation mark"
+        ]
+      },
+      {
+        "right": true,
+        "seconds": 9.51,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-108",
+    "lang": "en",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T16:46:26.932Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 18.05,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-114",
+    "lang": "en",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T16:46:42.060Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 15.11,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-107",
+    "lang": "en",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T16:54:21.574Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 10.52,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-101",
+    "lang": "en",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T16:54:24.558Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 13.54,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-112",
+    "lang": "en",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T16:54:31.614Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 10.02,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-108",
+    "lang": "en",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T16:54:33.977Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 18.14,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-114",
+    "lang": "en",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T16:54:39.513Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 14.94,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-101",
+    "lang": "ru",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T16:54:54.157Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 14.22,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-113",
+    "lang": "ru",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T16:54:59.563Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": false,
+        "seconds": 9.81,
+        "misses": [
+          "the texts have an exclamation mark"
+        ]
+      },
+      {
+        "right": true,
+        "seconds": 9.8,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-113",
+    "lang": "ru",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T16:55:48.916Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 9.79,
+        "misses": []
+      }
+    ]
+  }
+]

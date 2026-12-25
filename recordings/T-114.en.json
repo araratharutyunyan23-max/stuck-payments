@@ -1,0 +1,117 @@
+{
+  "ticketId": "T-114",
+  "lang": "en",
+  "model": "claude-opus-5-6",
+  "effort": "medium",
+  "source": "claude-cli",
+  "recordedAt": "2026-12-25T16:54:39.499Z",
+  "turns": [
+    {
+      "ms": 3139,
+      "calls": [
+        {
+          "tool": "find_payments",
+          "input": {}
+        },
+        {
+          "tool": "get_payment",
+          "input": {
+            "paymentId": "p_1115"
+          }
+        },
+        {
+          "tool": "ask_gateway",
+          "input": {
+            "paymentId": "p_1115"
+          }
+        },
+        {
+          "tool": "get_callbacks",
+          "input": {
+            "paymentId": "p_1115"
+          }
+        },
+        {
+          "tool": "get_delivery_attempts",
+          "input": {
+            "paymentId": "p_1115"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 4280,
+      "calls": [
+        {
+          "tool": "read_app_log",
+          "input": {
+            "from": "2026-12-23T10:36:00Z",
+            "to": "2026-12-23T10:42:00Z"
+          }
+        },
+        {
+          "tool": "read_app_log",
+          "input": {
+            "from": "2026-12-22T10:00:00Z",
+            "to": "2026-12-23T15:10:00Z",
+            "contains": "currency"
+          }
+        },
+        {
+          "tool": "read_app_log",
+          "input": {
+            "from": "2026-12-22T10:00:00Z",
+            "to": "2026-12-23T15:10:00Z",
+            "contains": "release"
+          }
+        },
+        {
+          "tool": "find_same_symptom",
+          "input": {
+            "paymentId": "p_1115"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 7508,
+      "calls": [
+        {
+          "tool": "finish",
+          "input": {
+            "paymentId": "p_1115",
+            "cause": "amount_mismatch",
+            "side": "our_system",
+            "whatHappened": "Sofia opened the checkout for Pro, yearly on 23 December at 10:38 UTC. Her invoice is for 90.00 EUR, but our checkout asked DemoPay for 90.00 USD, although it used the euro price list. DemoPay took 90.00 USD at 10:40 UTC and told our server about it. The currency did not match the invoice, so the invoice was left open and the plan was not switched on.",
+            "evidence": [
+              {
+                "ref": "gateway:p_1115",
+                "why": "DemoPay was asked for 90.00 USD and received 90.00 USD. The customer really paid, and paid all that she was asked for."
+              },
+              {
+                "ref": "log:4095",
+                "why": "Our own checkout set the currency to USD while using the euro price list, so the mistake began on our side."
+              },
+              {
+                "ref": "invoice:inv_2114",
+                "why": "The invoice is for 90.00 EUR and is still open, so the money received does not match it."
+              },
+              {
+                "ref": "callback:cb_34",
+                "why": "The message from DemoPay about the payment reached us and was saved, but it was held and the invoice was left as it was."
+              }
+            ],
+            "fix": {
+              "kind": "ask_human",
+              "paymentId": null,
+              "reason": "Please decide whether to accept 90.00 USD as full payment for the 90.00 EUR invoice and switch the plan on, or to return the 90.00 USD and ask Sofia to pay again in euros. Someone technical should also check why the checkout used USD with the euro price list."
+            },
+            "reply": "Hello Sofia,\n\nYour payment did arrive, and nothing is missing on your side. The plan is not active yet because of a currency mix-up in our checkout.\n\nThe price of Pro, yearly on your invoice is 90.00 EUR, but our checkout charged your card 90.00 USD. Because the currencies differ, the payment was not matched to your invoice and the plan was not switched on. We are sorry about this.\n\nA person on our team has to decide how to settle the difference: either accept the payment as it is, or return it so that you can pay in euros. Nothing has been changed yet. Please do not pay again for now.",
+            "alsoAffected": [],
+            "warning": null
+          }
+        }
+      ]
+    }
+  ]
+}

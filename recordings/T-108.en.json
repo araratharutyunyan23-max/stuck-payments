@@ -1,0 +1,103 @@
+{
+  "ticketId": "T-108",
+  "lang": "en",
+  "model": "claude-opus-5-6",
+  "effort": "medium",
+  "source": "claude-cli",
+  "recordedAt": "2026-12-25T16:54:29.164Z",
+  "turns": [
+    {
+      "ms": 3119,
+      "calls": [
+        {
+          "tool": "find_payments",
+          "input": {}
+        },
+        {
+          "tool": "get_payment",
+          "input": {
+            "paymentId": "p_1109"
+          }
+        },
+        {
+          "tool": "ask_gateway",
+          "input": {
+            "paymentId": "p_1109"
+          }
+        },
+        {
+          "tool": "get_delivery_attempts",
+          "input": {
+            "paymentId": "p_1109"
+          }
+        },
+        {
+          "tool": "get_callbacks",
+          "input": {
+            "paymentId": "p_1109"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 2985,
+      "calls": [
+        {
+          "tool": "ask_gateway",
+          "input": {
+            "paymentId": "p_1109"
+          }
+        },
+        {
+          "tool": "get_delivery_attempts",
+          "input": {
+            "paymentId": "p_1109"
+          }
+        },
+        {
+          "tool": "read_app_log",
+          "input": {
+            "from": "2026-12-23T14:25:00Z",
+            "to": "2026-12-23T15:10:00Z"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 7227,
+      "calls": [
+        {
+          "tool": "finish",
+          "input": {
+            "paymentId": "p_1109",
+            "cause": "gateway_unreachable",
+            "side": "gateway",
+            "whatHappened": "Olivia opened the checkout for Pro, monthly, 12.00 USD, on 23 December at 14:29 UTC. Our record of the payment is still pending, and our server has saved no message from DemoPay about it. We asked DemoPay twice at 15:10 UTC and it did not answer in time. So it is not known yet whether the money was taken.",
+            "evidence": [
+              {
+                "ref": "gateway:p_1109",
+                "why": "DemoPay did not answer two requests, so nobody can say now whether the money moved."
+              },
+              {
+                "ref": "payment:p_1109",
+                "why": "Our side has had no result since the checkout was opened. This alone does not show whether she paid."
+              },
+              {
+                "ref": "log:4134",
+                "why": "The checkout was created normally with the right amount. Our log shows no error about this payment after that."
+              }
+            ],
+            "fix": {
+              "kind": "wait",
+              "paymentId": null,
+              "reason": "Without an answer from DemoPay it is not safe to mark the payment as paid or as failed. Ask DemoPay about this payment again when it responds, and decide then."
+            },
+            "reply": "Hi Olivia,\n\nWe cannot confirm your payment yet, so please do not pay again or try another card for now. If the first payment did go through, a second one could charge you twice.\n\nWe can see that you opened the checkout for Pro, monthly, for 12.00 USD on 23 December at 14:29 UTC. On our side the payment is still pending. We asked DemoPay, the service that processes our payments, whether the money was taken, but it is not answering at the moment. Until it does, we cannot tell whether the payment went through.\n\nNothing has been changed on your account, and Pro is not switched on yet. If your bank shows a charge or a hold for this payment, you can reply with its date and amount. Please do not send your card number.",
+            "alsoAffected": [],
+            "warning": null
+          }
+        }
+      ]
+    }
+  ]
+}

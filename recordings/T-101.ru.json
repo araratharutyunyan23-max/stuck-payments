@@ -1,0 +1,111 @@
+{
+  "ticketId": "T-101",
+  "lang": "ru",
+  "model": "claude-opus-5-6",
+  "effort": "medium",
+  "source": "claude-cli",
+  "recordedAt": "2026-12-25T16:54:54.139Z",
+  "turns": [
+    {
+      "ms": 3151,
+      "calls": [
+        {
+          "tool": "find_payments",
+          "input": {}
+        },
+        {
+          "tool": "get_payment",
+          "input": {
+            "paymentId": "p_1101"
+          }
+        },
+        {
+          "tool": "ask_gateway",
+          "input": {
+            "paymentId": "p_1101"
+          }
+        },
+        {
+          "tool": "get_delivery_attempts",
+          "input": {
+            "paymentId": "p_1101"
+          }
+        },
+        {
+          "tool": "get_callbacks",
+          "input": {
+            "paymentId": "p_1101"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 2654,
+      "calls": [
+        {
+          "tool": "read_app_log",
+          "input": {
+            "from": "2026-12-23T12:50:00Z",
+            "to": "2026-12-23T13:20:00Z"
+          }
+        },
+        {
+          "tool": "find_same_symptom",
+          "input": {
+            "paymentId": "p_1101"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 8387,
+      "calls": [
+        {
+          "tool": "finish",
+          "input": {
+            "paymentId": "p_1101",
+            "cause": "webhook_lost",
+            "side": "our_system",
+            "whatHappened": "23 декабря в 13:03 UTC Мария Келлер оплатила тариф Team на месяц, DemoPay получил 49.00 USD. DemoPay четыре раза, с 13:04 до 13:15 UTC, сообщал нашему серверу об оплате, но каждый раз сервер отвечал ошибкой. Причина в нашем обновлении: новая версия уже работала, а нужное ей изменение базы данных закончилось только в 13:19 UTC. Больше попыток DemoPay не делает, поэтому платёж у нас так и остался неоплаченным, а тариф не включился.",
+            "evidence": [
+              {
+                "ref": "gateway:p_1101",
+                "why": "Деньги действительно получены, сумма и валюта совпадают с нашим счётом."
+              },
+              {
+                "ref": "log:4113",
+                "why": "Наш сервер не смог принять сообщение об оплате, потому что в базе данных ещё не было нужного поля."
+              },
+              {
+                "ref": "delivery:dl_46",
+                "why": "Последняя попытка тоже не удалась. Сам по себе платёж у нас уже не обновится."
+              },
+              {
+                "ref": "log:4111",
+                "why": "Новая версия начала работать на всех серверах незадолго до оплаты."
+              },
+              {
+                "ref": "log:4127",
+                "why": "Изменение базы данных закончилось уже после всех четырёх попыток. Это объясняет ошибки."
+              },
+              {
+                "ref": "payment:p_1101",
+                "why": "В нашей базе платёж всё ещё ждёт оплаты, поэтому тариф не включён."
+              }
+            ],
+            "fix": {
+              "kind": "mark_paid",
+              "paymentId": "p_1101",
+              "reason": "DemoPay подтверждает оплату 49.00 USD, это точная сумма счёта. Новых сообщений от DemoPay не будет, поэтому платёж нужно отметить оплаченным вручную, и тариф Team включится."
+            },
+            "reply": "Hi Maria,\n\nYour Team plan is now switched on. Your payment of 49.00 USD went through on 23 December at 13:03 UTC, and you were charged only once.\n\nThe problem was on our side. We were updating our system at that moment, and it failed to record the confirmation of your payment. That is why your workspace stayed on Free. You did nothing wrong, and you do not need to pay again.\n\nPlease reload the workspace and ask your two colleagues to sign in again. If anyone still cannot get in, just reply to this message.\n\nWe are sorry for the trouble, and good luck with your client call.",
+            "alsoAffected": [
+              "p_1131"
+            ],
+            "warning": null
+          }
+        }
+      ]
+    }
+  ]
+}

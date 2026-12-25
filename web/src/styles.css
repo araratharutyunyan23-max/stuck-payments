@@ -1,0 +1,328 @@
+@import "tailwindcss";
+@import "@fontsource-variable/onest/wght.css";
+@import "@fontsource-variable/martian-mono/wdth.css";
+
+@theme {
+  --color-*: initial;
+  --color-counter: #dde3e1;
+  --color-panel: #f3f6f5;
+  --color-line: #c3ccc9;
+  --color-lane: #8d9c97;
+  --color-ink: #17201e;
+  --color-muted: #4a5854;
+  --color-paper: #fdfdfb;
+  --color-stamp: #2f3aa8;
+  --color-stamp-dark: #232c85;
+  --color-good: #0b6b4f;
+  --color-bad: #b3261e;
+
+  --font-sans: "Onest Variable", system-ui, sans-serif;
+  --font-mono: "Martian Mono Variable", ui-monospace, monospace;
+
+  --breakpoint-*: initial;
+  --breakpoint-split: 56rem;
+  --breakpoint-desk: 80rem;
+
+  --radius-*: initial;
+  --radius-key: 0.1875rem;
+}
+
+@layer base {
+  html {
+    background: var(--color-counter);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    overflow-wrap: break-word;
+  }
+
+  .font-mono {
+    font-stretch: 75%;
+    font-feature-settings: "zero" 0;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-stamp);
+    outline-offset: 2px;
+  }
+
+  [tabindex="-1"]:focus {
+    outline: none;
+  }
+
+  ::selection {
+    background: var(--color-stamp);
+    color: var(--color-paper);
+  }
+}
+
+/* The page is a counter with three things on it: the tickets, the case and the receipt.
+   In the source they go in the order in which a person needs them on a phone. */
+@layer components {
+  .desk {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "tickets"
+      "message"
+      "receipt"
+      "timeline";
+  }
+
+  @media (width >= 56rem) {
+    .desk {
+      grid-template-columns: minmax(0, 1fr) 24rem;
+      grid-template-rows: auto auto 1fr;
+      grid-template-areas:
+        "tickets tickets"
+        "message receipt"
+        "timeline receipt";
+      column-gap: 1.75rem;
+    }
+  }
+
+  @media (width >= 80rem) {
+    .desk {
+      grid-template-columns: 17.5rem minmax(0, 1fr) 25.5rem;
+      grid-template-rows: auto 1fr;
+      grid-template-areas:
+        "tickets message receipt"
+        "tickets timeline receipt";
+      column-gap: 0;
+    }
+  }
+
+  .button {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--color-ink);
+    border-radius: var(--radius-key);
+    padding: 0.5rem 1.125rem;
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+
+  .button:hover {
+    background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+  }
+
+  .button[aria-disabled="true"],
+  .button:disabled {
+    border-color: var(--color-line);
+    background: var(--color-panel);
+    color: var(--color-muted);
+    cursor: default;
+  }
+
+  .button-main {
+    border-color: var(--color-stamp);
+    background: var(--color-stamp);
+    color: var(--color-paper);
+  }
+
+  .button-main:hover {
+    border-color: var(--color-stamp-dark);
+    background: var(--color-stamp-dark);
+  }
+
+  .link {
+    min-height: 2.5rem;
+    color: var(--color-stamp);
+    text-align: start;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+
+  .link:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  /* ---------- the receipt ---------- */
+
+  .printer-slot {
+    position: relative;
+    z-index: 1;
+    height: 0.5rem;
+    border-radius: 0.25rem;
+    background: var(--color-ink);
+  }
+
+  @media (width >= 56rem) {
+    .receipt-pane {
+      overflow-y: auto;
+      padding-bottom: 1rem;
+      scrollbar-width: thin;
+      scrollbar-color: var(--color-lane) transparent;
+    }
+  }
+
+  .paper {
+    margin: 0 0.625rem;
+    background: var(--color-paper);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    font-stretch: 75%;
+    line-height: 1.55;
+  }
+
+  .paper-edge {
+    display: block;
+    width: calc(100% - 1.25rem);
+    height: 0.5rem;
+    margin-inline: 0.625rem;
+    fill: var(--color-paper);
+  }
+
+  .paper-shadow {
+    filter: drop-shadow(0 1px 1px rgb(23 32 30 / 0.16)) drop-shadow(0 6px 10px rgb(23 32 30 / 0.1));
+  }
+
+  /* A value that does not fit moves to the next line and stays at the right edge, like on a real receipt. */
+  .leader {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: end;
+  }
+
+  .leader::before {
+    order: 1;
+    flex: 1 0 1rem;
+    margin-inline: 0.375rem;
+    border-bottom: 2px dotted var(--color-lane);
+    content: "";
+  }
+
+  .leader > :last-child {
+    order: 2;
+    text-align: end;
+  }
+
+  .print-head {
+    width: 1.5rem;
+    height: 0.1875rem;
+    background: var(--color-stamp);
+  }
+
+  .stamp {
+    display: inline-block;
+    border: 0.1875rem solid currentcolor;
+    outline: 1px solid currentcolor;
+    outline-offset: 0.1875rem;
+    padding: 0.625rem 1rem;
+    color: var(--color-stamp);
+    font-size: 0.9375rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    line-height: 1.4;
+    text-align: center;
+    text-transform: uppercase;
+    rotate: -5deg;
+    filter: url("#stamp-ink");
+  }
+
+  /* ---------- the timeline ---------- */
+
+  .lanes {
+    border-inline: 2px solid var(--color-lane);
+  }
+
+  .lanes-pause {
+    border-inline-style: dashed;
+  }
+
+  .lane-dot {
+    position: absolute;
+    top: 0.5rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: currentcolor;
+    box-shadow: 0 0 0 2px var(--color-panel);
+  }
+
+  /* ---------- movement ----------
+     Never "forwards": the clip of a finished line would cut the stamp and the focus rings. */
+
+  @media (prefers-reduced-motion: no-preference) {
+    .print-line {
+      animation: print-line 200ms steps(18) backwards;
+    }
+
+    .print-head {
+      animation: print-head 1.1s ease-in-out infinite alternate;
+    }
+
+    .stamp-falls {
+      animation: stamp-falls 320ms cubic-bezier(0.5, 0, 0.9, 0.4) backwards;
+    }
+
+    .fact-new {
+      animation: fact-new 1.8s ease-out backwards;
+    }
+
+    .arrow-new {
+      animation: arrow-flies 420ms ease-in backwards;
+    }
+  }
+
+  @keyframes print-line {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
+  @keyframes print-head {
+    from {
+      margin-left: 0;
+    }
+    to {
+      margin-left: calc(100% - 1.5rem);
+    }
+  }
+
+  @keyframes stamp-falls {
+    from {
+      opacity: 0;
+      scale: 2.2;
+    }
+    70% {
+      opacity: 1;
+      scale: 0.96;
+    }
+    to {
+      scale: 1;
+    }
+  }
+
+  @keyframes fact-new {
+    from {
+      background-color: color-mix(in srgb, var(--color-stamp) 18%, transparent);
+    }
+  }
+
+  @keyframes arrow-flies {
+    from {
+      clip-path: inset(-1rem 0 -1rem 100%);
+    }
+    to {
+      clip-path: inset(-1rem 0 -1rem 0);
+    }
+  }
+}

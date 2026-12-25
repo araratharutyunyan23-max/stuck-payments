@@ -1,0 +1,48 @@
+import { useRef, useState } from 'react';
+import type { Lang } from '../../../shared/types.ts';
+import { useLanguage } from '../i18n/language.tsx';
+
+interface ReplyProps {
+  text: string;
+  lang: Lang;
+  animation: string;
+}
+
+export function Reply({ text, lang, animation }: ReplyProps) {
+  const { t } = useLanguage();
+  const letter = useRef<HTMLParagraphElement>(null);
+  const [copied, setCopied] = useState<'yes' | 'failed' | null>(null);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied('yes');
+    } catch {
+      if (letter.current) getSelection()?.selectAllChildren(letter.current);
+      setCopied('failed');
+    }
+  };
+
+  return (
+    <div className={`-mx-5 mt-4 border-t-2 border-dashed border-lane px-5 pt-4 ${animation}`}>
+      <h4 className="font-bold">
+        {t.reply.title}, <span className="font-normal">{t.reply.language[lang]}</span>
+      </h4>
+      <p
+        ref={letter}
+        lang={lang}
+        className="mt-3 font-sans text-[0.9375rem] leading-normal whitespace-pre-line"
+      >
+        {text}
+      </p>
+      <button type="button" className="button mt-4" onClick={copy}>
+        {copied === 'yes' ? t.reply.copied : t.reply.copy}
+      </button>
+      <p className="mt-2 text-muted">{t.reply.note}</p>
+      <p role="status" className={copied === 'failed' ? 'mt-1' : 'sr-only'}>
+        {copied === 'failed' && t.reply.copyFailed}
+        {copied === 'yes' && t.reply.copied}
+      </p>
+    </div>
+  );
+}

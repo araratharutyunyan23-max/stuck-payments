@@ -1,0 +1,119 @@
+{
+  "ticketId": "T-106",
+  "lang": "en",
+  "model": "claude-opus-5-6",
+  "effort": "medium",
+  "source": "claude-cli",
+  "recordedAt": "2026-12-25T18:21:34.605Z",
+  "turns": [
+    {
+      "ms": 2981,
+      "calls": [
+        {
+          "tool": "find_payments",
+          "input": {}
+        },
+        {
+          "tool": "get_payment",
+          "input": {
+            "paymentId": "p_1106"
+          }
+        },
+        {
+          "tool": "ask_gateway",
+          "input": {
+            "paymentId": "p_1106"
+          }
+        },
+        {
+          "tool": "get_callbacks",
+          "input": {
+            "paymentId": "p_1106"
+          }
+        },
+        {
+          "tool": "get_delivery_attempts",
+          "input": {
+            "paymentId": "p_1106"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 3532,
+      "calls": [
+        {
+          "tool": "read_app_log",
+          "input": {
+            "from": "2026-12-23T11:18:00Z",
+            "to": "2026-12-23T11:23:00Z"
+          }
+        },
+        {
+          "tool": "read_app_log",
+          "input": {
+            "from": "2026-12-23T11:18:00Z",
+            "to": "2026-12-23T15:10:00Z",
+            "contains": "p_1106"
+          }
+        },
+        {
+          "tool": "read_app_log",
+          "input": {
+            "from": "2026-12-23T11:18:00Z",
+            "to": "2026-12-23T15:10:00Z",
+            "contains": "receipt"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 7435,
+      "calls": [
+        {
+          "tool": "finish",
+          "input": {
+            "paymentId": "p_1106",
+            "cause": "single_charge",
+            "side": "our_system",
+            "whatHappened": "The customer paid 49.00 USD for the monthly Team plan on 23 December at 11:20 UTC, and DemoPay confirms one charge. Our database was slow at that moment, so our server did not answer DemoPay's callback within 10 seconds, although it did finish the work. DemoPay sent the same callback again a minute later. Our server saw that the payment was already paid, but still mailed a second receipt for the same payment.",
+            "evidence": [
+              {
+                "ref": "gateway:p_1106",
+                "why": "DemoPay received 49.00 USD once for this payment, the same amount as the invoice."
+              },
+              {
+                "ref": "payment:p_1106",
+                "why": "This is the only payment of the customer in our records, and the invoice has no other payments."
+              },
+              {
+                "ref": "delivery:dl_35",
+                "why": "Our server was too slow to answer the first callback, which is why DemoPay sent it again."
+              },
+              {
+                "ref": "log:4099",
+                "why": "A slow database update took almost 12 seconds and explains the late answer."
+              },
+              {
+                "ref": "callback:cb_36",
+                "why": "The second callback was recognised as a repeat of the first one, not as a new payment."
+              },
+              {
+                "ref": "log:4103",
+                "why": "The second receipt was mailed for the same payment and the same invoice, right after the repeated callback."
+              }
+            ],
+            "fix": {
+              "kind": "none",
+              "paymentId": null,
+              "reason": "There was only one charge and the plan is paid, so there is nothing to return. The developers should stop our server from mailing a receipt again when DemoPay repeats a callback, otherwise other customers can get double receipts too."
+            },
+            "reply": "Hi Peter,\n\nNo, you were not charged twice. We checked with our payment provider, and there was one charge of 49.00 USD for your month of Team on 23 December.\n\nThe second receipt was our mistake. Our system was slow to confirm your payment, so the confirmation was processed twice and the same receipt was emailed to you again. Both receipts are for the same payment.\n\nThere is no second payment to send back. Your invoice is paid and you do not need to do anything. You can keep either receipt and ignore the other one. We are sorry for the confusion.",
+            "alsoAffected": [],
+            "warning": null
+          }
+        }
+      ]
+    }
+  ]
+}

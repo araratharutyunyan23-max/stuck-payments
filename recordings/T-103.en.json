@@ -1,0 +1,79 @@
+{
+  "ticketId": "T-103",
+  "lang": "en",
+  "model": "claude-opus-5-6",
+  "effort": "medium",
+  "source": "claude-cli",
+  "recordedAt": "2026-12-25T18:21:04.645Z",
+  "turns": [
+    {
+      "ms": 3155,
+      "calls": [
+        {
+          "tool": "find_payments",
+          "input": {}
+        },
+        {
+          "tool": "get_payment",
+          "input": {
+            "paymentId": "p_1103"
+          }
+        },
+        {
+          "tool": "ask_gateway",
+          "input": {
+            "paymentId": "p_1103"
+          }
+        },
+        {
+          "tool": "get_callbacks",
+          "input": {
+            "paymentId": "p_1103"
+          }
+        },
+        {
+          "tool": "get_delivery_attempts",
+          "input": {
+            "paymentId": "p_1103"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 6459,
+      "calls": [
+        {
+          "tool": "finish",
+          "input": {
+            "paymentId": "p_1103",
+            "cause": "customer_did_not_pay",
+            "side": "customer",
+            "whatHappened": "On 22 December at 17:05 UTC the customer opened the checkout for the yearly Pro plan, 96.00 USD. The checkout was closed without card details, so nothing was charged. It expired at 18:05 UTC. DemoPay does not send a callback when a checkout expires, so our record stayed pending.",
+            "evidence": [
+              {
+                "ref": "gateway:p_1103",
+                "why": "DemoPay received no money. No card details were entered and the checkout can no longer be paid."
+              },
+              {
+                "ref": "payment:p_1103",
+                "why": "Our record still waits for a payment that will not come. This is the pending status the customer sees."
+              },
+              {
+                "ref": "invoice:inv_2103",
+                "why": "The invoice is not paid, so there is no paid plan to switch on."
+              }
+            ],
+            "fix": {
+              "kind": "mark_failed",
+              "paymentId": "p_1103",
+              "reason": "DemoPay confirms that the checkout expired and no money was received, so the plan cannot be switched on as paid. Closing the stuck payment charges nothing and lets the customer pay again before the flight on Friday."
+            },
+            "reply": "Hi Tom,\n\nWe can't activate the yearly Pro plan yet, because the payment was not completed. The checkout was opened on 22 December, but it was closed before any card details were entered, and it has since expired. No money was taken for it.\n\nThe payment kept showing as pending because our records had not been updated. We have now closed it, so you can pay again.\n\nTo get the plan before your flight on Friday, please start a new payment for the yearly Pro plan in the app and complete it with your card details. The price is 96.00 USD. If anything goes wrong on the way, reply to this message and we will look into it.",
+            "alsoAffected": [],
+            "warning": null
+          }
+        }
+      ]
+    }
+  ]
+}

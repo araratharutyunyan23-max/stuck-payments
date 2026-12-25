@@ -4,10 +4,10 @@
   "model": "claude-opus-5-6",
   "effort": "medium",
   "source": "claude-cli",
-  "recordedAt": "2026-12-25T16:54:24.544Z",
+  "recordedAt": "2026-12-25T18:20:54.592Z",
   "turns": [
     {
-      "ms": 2896,
+      "ms": 3070,
       "calls": [
         {
           "tool": "find_payments",
@@ -26,13 +26,13 @@
           }
         },
         {
-          "tool": "get_delivery_attempts",
+          "tool": "get_callbacks",
           "input": {
             "paymentId": "p_1101"
           }
         },
         {
-          "tool": "get_callbacks",
+          "tool": "get_delivery_attempts",
           "input": {
             "paymentId": "p_1101"
           }
@@ -40,13 +40,37 @@
       ]
     },
     {
-      "ms": 2755,
+      "ms": 3857,
       "calls": [
         {
           "tool": "read_app_log",
           "input": {
             "from": "2026-12-23T12:50:00Z",
-            "to": "2026-12-23T13:20:00Z"
+            "to": "2026-12-23T13:16:00Z"
+          }
+        },
+        {
+          "tool": "read_app_log",
+          "input": {
+            "from": "2026-12-23T13:15:00Z",
+            "to": "2026-12-23T15:10:00Z",
+            "contains": "release"
+          }
+        },
+        {
+          "tool": "read_app_log",
+          "input": {
+            "from": "2026-12-23T13:15:00Z",
+            "to": "2026-12-23T15:10:00Z",
+            "contains": "config"
+          }
+        },
+        {
+          "tool": "read_app_log",
+          "input": {
+            "from": "2026-12-23T13:15:00Z",
+            "to": "2026-12-23T15:10:00Z",
+            "contains": "error"
           }
         },
         {
@@ -58,7 +82,7 @@
       ]
     },
     {
-      "ms": 7846,
+      "ms": 8179,
       "calls": [
         {
           "tool": "finish",
@@ -66,39 +90,39 @@
             "paymentId": "p_1101",
             "cause": "webhook_lost",
             "side": "our_system",
-            "whatHappened": "Maria paid 49.00 USD for the Team plan, and DemoPay confirms the money arrived on 23 December at 13:03 UTC. A new release of our app went live at 13:02 UTC, before its database change had finished. Because of that, our server failed all four times when DemoPay tried to tell it about the payment, between 13:04 and 13:15 UTC. The database change finished at 13:19 UTC, but DemoPay does not try again after the fourth attempt, so our record still says pending and the plan stayed off.",
+            "whatHappened": "The customer paid 49.00 USD for the monthly Team plan on 23 December at 13:03 UTC, and DemoPay has the money. A new release of our app went live at 13:02 UTC, before a database change it needed was finished. Because of that our server failed on all four callbacks from DemoPay between 13:04 and 13:15 UTC, so our record stayed pending and the plan was not switched on. The database change finished at 13:19 UTC and the log shows no errors after that, but DemoPay will not send the callback again.",
             "evidence": [
               {
                 "ref": "gateway:p_1101",
-                "why": "DemoPay has the full 49.00 USD, the same amount and currency as our invoice."
+                "why": "DemoPay confirms that the money arrived in full, in the same amount and currency as our invoice."
               },
               {
                 "ref": "delivery:dl_46",
-                "why": "The fourth and last message about the payment also failed on our side, so the record will not correct itself."
+                "why": "This was the last attempt to tell our server about the payment. It failed too, so the record will not correct itself."
               },
               {
                 "ref": "log:4113",
-                "why": "Our server failed because a database column that the new release needed was not there yet."
+                "why": "Our server failed on the callback because a part of the database it needed was not there yet."
               },
               {
                 "ref": "log:4111",
-                "why": "The new release was already live on both servers before Maria paid."
+                "why": "The new release was already live on both servers before the customer paid."
               },
               {
                 "ref": "log:4127",
-                "why": "The database change finished only after the last delivery attempt, which explains why all four failed."
+                "why": "The database change that the release needed finished only after the last attempt. This is when the cause of the failure ended."
               },
               {
                 "ref": "payment:p_1101",
-                "why": "Our record never learned about the payment, so the plan was not switched on."
+                "why": "Our record still says pending, which is why the workspace is on Free."
               }
             ],
             "fix": {
               "kind": "mark_paid",
               "paymentId": "p_1101",
-              "reason": "DemoPay confirms the payment in full, with the same amount and currency as the invoice. No more messages from DemoPay will come, so the payment has to be marked as paid by hand to switch on the Team plan."
+              "reason": "DemoPay confirms 49.00 USD as paid, the same amount and currency as our invoice, and it will not send the callback again. Payment p_1131 of another customer had the same error and is still pending, so it needs its own check."
             },
-            "reply": "Hi Maria,\n\nYour Team plan is now switched on. Your payment of 49.00 USD arrived on 23 December at 13:03 UTC, so please do not pay again.\n\nThe delay was our fault. Our system had a technical problem during an update and did not register the confirmation of your payment. That is why your workspace still said Free. Your bank and your card were not the cause.\n\nPlease reload the workspace and ask your two colleagues to sign in again. If anyone still can't get in, just reply to this message.\n\nWe are sorry for the trouble, and we hope the client call goes well.",
+            "reply": "Hi Maria,\n\nYour Team plan is now switched on. Your payment of 49.00 USD from 23 December arrived in full, and you do not need to pay again.\n\nThe problem was on our side. A fault in our system stopped your payment from being recorded, so your workspace stayed on Free although you had paid. We have now corrected this.\n\nPlease reload the workspace and ask your two colleagues to sign in again. If anything still does not work, reply to this message and we will look into it.\n\nWe are sorry for the trouble, especially before your client call.",
             "alsoAffected": [
               "p_1131"
             ],

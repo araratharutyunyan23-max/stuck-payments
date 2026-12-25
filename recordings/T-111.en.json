@@ -1,0 +1,77 @@
+{
+  "ticketId": "T-111",
+  "lang": "en",
+  "model": "claude-opus-5-6",
+  "effort": "medium",
+  "source": "claude-cli",
+  "recordedAt": "2026-12-25T18:22:26.031Z",
+  "turns": [
+    {
+      "ms": 2796,
+      "calls": [
+        {
+          "tool": "find_payments",
+          "input": {}
+        },
+        {
+          "tool": "get_payment",
+          "input": {
+            "paymentId": "p_1112"
+          }
+        },
+        {
+          "tool": "ask_gateway",
+          "input": {
+            "paymentId": "p_1112"
+          }
+        },
+        {
+          "tool": "get_callbacks",
+          "input": {
+            "paymentId": "p_1112"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 6551,
+      "calls": [
+        {
+          "tool": "finish",
+          "input": {
+            "paymentId": "p_1112",
+            "cause": "renewal_retry_scheduled",
+            "side": "customer",
+            "whatHappened": "On 22 December at 22:00 UTC our system tried to renew the monthly Pro plan for 12.00 USD. The bank declined the card because there was not enough money on it, and nothing was charged. DemoPay told our server about it and our record is correct. The next automatic attempt is planned for 23 December at 22:00 UTC, and one more is planned for 25 December at 22:00 UTC.",
+            "evidence": [
+              {
+                "ref": "gateway:p_1112",
+                "why": "DemoPay confirms that the bank refused the card for lack of money and that no money was received."
+              },
+              {
+                "ref": "payment:p_1112",
+                "why": "Our record agrees with DemoPay and already has dates for the next automatic attempts."
+              },
+              {
+                "ref": "callback:cb_27",
+                "why": "Our server received the message about the declined payment and applied it, so nothing was lost on our side."
+              },
+              {
+                "ref": "invoice:inv_2111",
+                "why": "The invoice is still open, so the renewal can still be paid."
+              }
+            ],
+            "fix": {
+              "kind": "wait",
+              "paymentId": null,
+              "reason": "The next automatic attempt is on 23 December at 22:00 UTC, and the customer says the card has been topped up. If it fails too, there is one more attempt on 25 December at 22:00 UTC."
+            },
+            "reply": "Hi Lucas,\n\nYou don't have to pay by hand, we will try again automatically. The next attempt is planned for 23 December at 22:00 UTC.\n\nThe renewal on 22 December did not go through because the bank declined the card: there was not enough money on it. Nothing was charged.\n\nPlease make sure that 12.00 USD is available on the card at the time of the next attempt. If that attempt does not go through either, there will be one more on 25 December at 22:00 UTC. There is nothing else you need to do now.",
+            "alsoAffected": [],
+            "warning": null
+          }
+        }
+      ]
+    }
+  ]
+}

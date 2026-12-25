@@ -236,5 +236,440 @@
         "misses": []
       }
     ]
+  },
+  {
+    "ticketId": "T-101",
+    "lang": "en",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T18:20:54.627Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 15.15,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-102",
+    "lang": "en",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T18:20:55.019Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 15.53,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-101",
+    "lang": "ru",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T18:21:00.216Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 20.75,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-103",
+    "lang": "en",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T18:21:04.657Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 9.62,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-103",
+    "lang": "ru",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T18:21:10.279Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 10.04,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-102",
+    "lang": "ru",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T18:21:10.599Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 15.95,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-104",
+    "lang": "en",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T18:21:14.914Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 10.24,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-104",
+    "lang": "ru",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T18:21:20.645Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 10.35,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-105",
+    "lang": "en",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T18:21:21.281Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 10.66,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-105",
+    "lang": "ru",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T18:21:25.871Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 10.94,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-106",
+    "lang": "en",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T18:21:34.619Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 13.95,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-107",
+    "lang": "en",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T18:21:37.536Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 11.64,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-106",
+    "lang": "ru",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T18:21:40.809Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 19.51,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-107",
+    "lang": "ru",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T18:21:46.278Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 11.64,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-109",
+    "lang": "en",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T18:21:56.011Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 9.71,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-108",
+    "lang": "en",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T18:22:00.397Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 18.04,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-109",
+    "lang": "ru",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T18:22:05.707Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 9.68,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-110",
+    "lang": "en",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T18:22:16.673Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 16.26,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-110",
+    "lang": "ru",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T18:22:21.822Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 16.09,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-111",
+    "lang": "en",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T18:22:26.040Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 9.35,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-111",
+    "lang": "ru",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T18:22:31.822Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 9.98,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-112",
+    "lang": "en",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T18:22:35.788Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 9.73,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-108",
+    "lang": "ru",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T18:22:40.508Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": false,
+        "seconds": 18.9,
+        "misses": [
+          "the reply is wrong: it claims what is not true: plan_is_on",
+          "the texts have the time of the investigation itself"
+        ]
+      },
+      {
+        "right": false,
+        "seconds": 18.08,
+        "misses": [
+          "the reply is wrong: it claims what is not true: plan_is_on"
+        ]
+      },
+      {
+        "right": true,
+        "seconds": 17.89,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-112",
+    "lang": "ru",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T18:22:42.971Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 11.13,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-113",
+    "lang": "en",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T18:22:45.217Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 9.41,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-113",
+    "lang": "ru",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T18:22:50.273Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 9.75,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-114",
+    "lang": "en",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T18:22:57.695Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 14.7,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-115",
+    "lang": "en",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T18:23:00.518Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 10.23,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-114",
+    "lang": "ru",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T18:23:01.738Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 16.5,
+        "misses": []
+      }
+    ]
+  },
+  {
+    "ticketId": "T-115",
+    "lang": "ru",
+    "model": "claude-opus-5-6",
+    "at": "2026-12-25T18:23:08.695Z",
+    "saved": true,
+    "attempts": [
+      {
+        "right": true,
+        "seconds": 10.98,
+        "misses": []
+      }
+    ]
   }
 ]

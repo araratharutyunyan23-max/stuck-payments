@@ -1,0 +1,79 @@
+{
+  "ticketId": "T-103",
+  "lang": "ru",
+  "model": "claude-opus-5-6",
+  "effort": "medium",
+  "source": "claude-cli",
+  "recordedAt": "2026-12-25T18:21:10.265Z",
+  "turns": [
+    {
+      "ms": 2918,
+      "calls": [
+        {
+          "tool": "find_payments",
+          "input": {}
+        },
+        {
+          "tool": "get_payment",
+          "input": {
+            "paymentId": "p_1103"
+          }
+        },
+        {
+          "tool": "ask_gateway",
+          "input": {
+            "paymentId": "p_1103"
+          }
+        },
+        {
+          "tool": "get_callbacks",
+          "input": {
+            "paymentId": "p_1103"
+          }
+        },
+        {
+          "tool": "get_delivery_attempts",
+          "input": {
+            "paymentId": "p_1103"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 7113,
+      "calls": [
+        {
+          "tool": "finish",
+          "input": {
+            "paymentId": "p_1103",
+            "cause": "customer_did_not_pay",
+            "side": "customer",
+            "whatHappened": "22 декабря в 17:05 UTC клиент открыл страницу оплаты тарифа Pro на год на 96.00 USD и закрыл её, не введя данные карты. Через час, в 18:05 UTC, срок оплаты истёк, деньги не списывались. DemoPay не присылает уведомление, когда срок оплаты истекает, поэтому в нашей базе платёж так и остался в ожидании.",
+            "evidence": [
+              {
+                "ref": "gateway:p_1103",
+                "why": "DemoPay не получил денег: данные карты не вводили, и срок оплаты истёк."
+              },
+              {
+                "ref": "payment:p_1103",
+                "why": "У нас платёж всё ещё в ожидании, хотя оплатить его уже нельзя. Поэтому клиент видит, что он завис."
+              },
+              {
+                "ref": "invoice:inv_2103",
+                "why": "Счёт не оплачен, поэтому включать тариф нет оснований."
+              }
+            ],
+            "fix": {
+              "kind": "mark_failed",
+              "paymentId": "p_1103",
+              "reason": "DemoPay подтверждает, что денег не было и срок оплаты истёк. Если закрыть зависший платёж как неудавшийся, ничего не спишется, и клиент сможет оплатить заново. Включить тариф без оплаты нельзя."
+            },
+            "reply": "Hi Tom,\n\nWe can't activate the yearly Pro plan yet because the payment was not completed. The payment page was opened on 22 December, but it was closed before any card details were entered, and it expired an hour later. No money was taken for this payment.\n\nOur system kept showing it as \"pending\", which was misleading. We have now closed that old payment, so you can pay again.\n\nTo get the plan before your flight on Friday, please start the payment for the yearly Pro plan again and enter your card details. The price is 96.00 USD. If anything goes wrong on the way, just reply to this message and we will look into it.",
+            "alsoAffected": [],
+            "warning": null
+          }
+        }
+      ]
+    }
+  ]
+}

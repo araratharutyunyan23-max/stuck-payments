@@ -4,10 +4,10 @@
   "model": "claude-opus-5-6",
   "effort": "medium",
   "source": "claude-cli",
-  "recordedAt": "2026-12-25T16:54:54.139Z",
+  "recordedAt": "2026-12-25T18:21:00.201Z",
   "turns": [
     {
-      "ms": 3151,
+      "ms": 2917,
       "calls": [
         {
           "tool": "find_payments",
@@ -26,13 +26,13 @@
           }
         },
         {
-          "tool": "get_delivery_attempts",
+          "tool": "get_callbacks",
           "input": {
             "paymentId": "p_1101"
           }
         },
         {
-          "tool": "get_callbacks",
+          "tool": "get_delivery_attempts",
           "input": {
             "paymentId": "p_1101"
           }
@@ -40,13 +40,29 @@
       ]
     },
     {
-      "ms": 2654,
+      "ms": 3760,
       "calls": [
         {
           "tool": "read_app_log",
           "input": {
-            "from": "2026-12-23T12:50:00Z",
-            "to": "2026-12-23T13:20:00Z"
+            "from": "2026-12-23T13:03:30Z",
+            "to": "2026-12-23T13:16:00Z"
+          }
+        },
+        {
+          "tool": "read_app_log",
+          "input": {
+            "from": "2026-12-23T12:00:00Z",
+            "to": "2026-12-23T15:10:00Z",
+            "contains": "release"
+          }
+        },
+        {
+          "tool": "read_app_log",
+          "input": {
+            "from": "2026-12-23T12:00:00Z",
+            "to": "2026-12-23T15:10:00Z",
+            "contains": "config"
           }
         },
         {
@@ -58,7 +74,20 @@
       ]
     },
     {
-      "ms": 8387,
+      "ms": 4933,
+      "calls": [
+        {
+          "tool": "read_app_log",
+          "input": {
+            "from": "2026-12-23T13:15:00Z",
+            "to": "2026-12-23T15:10:00Z",
+            "contains": "callback"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 9099,
       "calls": [
         {
           "tool": "finish",
@@ -66,39 +95,39 @@
             "paymentId": "p_1101",
             "cause": "webhook_lost",
             "side": "our_system",
-            "whatHappened": "23 декабря в 13:03 UTC Мария Келлер оплатила тариф Team на месяц, DemoPay получил 49.00 USD. DemoPay четыре раза, с 13:04 до 13:15 UTC, сообщал нашему серверу об оплате, но каждый раз сервер отвечал ошибкой. Причина в нашем обновлении: новая версия уже работала, а нужное ей изменение базы данных закончилось только в 13:19 UTC. Больше попыток DemoPay не делает, поэтому платёж у нас так и остался неоплаченным, а тариф не включился.",
+            "whatHappened": "23 декабря в 13:03 UTC клиентка оплатила тариф Team на месяц, DemoPay получил 49.00 USD. DemoPay четыре раза, с 13:04 до 13:15 UTC, отправлял нам уведомление об оплате, но наш сервер каждый раз отвечал ошибкой. Незадолго до этого вышла новая версия приложения, а нужное ей изменение в базе данных ещё не завершилось. Оно завершилось в 13:19 UTC, после этого уведомления снова обрабатываются, но это DemoPay больше не пришлёт, поэтому платёж у нас так и остался неоплаченным.",
             "evidence": [
               {
                 "ref": "gateway:p_1101",
                 "why": "Деньги действительно получены, сумма и валюта совпадают с нашим счётом."
               },
               {
-                "ref": "log:4113",
-                "why": "Наш сервер не смог принять сообщение об оплате, потому что в базе данных ещё не было нужного поля."
+                "ref": "delivery:dl_46",
+                "why": "Последняя попытка доставки тоже закончилась ошибкой на нашей стороне. Само уведомление больше не придёт."
               },
               {
-                "ref": "delivery:dl_46",
-                "why": "Последняя попытка тоже не удалась. Сам по себе платёж у нас уже не обновится."
+                "ref": "log:4113",
+                "why": "Сервер не смог принять уведомление об этом платеже: в базе данных не было столбца, который нужен новой версии."
               },
               {
                 "ref": "log:4111",
-                "why": "Новая версия начала работать на всех серверах незадолго до оплаты."
+                "why": "Новая версия начала работать на всех серверах примерно за две минуты до оплаты."
               },
               {
                 "ref": "log:4127",
-                "why": "Изменение базы данных закончилось уже после всех четырёх попыток. Это объясняет ошибки."
+                "why": "Изменение в базе данных завершилось уже после последней попытки доставки."
               },
               {
-                "ref": "payment:p_1101",
-                "why": "В нашей базе платёж всё ещё ждёт оплаты, поэтому тариф не включён."
+                "ref": "log:4128",
+                "why": "После завершения этого изменения уведомления снова обрабатываются, то есть сбой закончился."
               }
             ],
             "fix": {
               "kind": "mark_paid",
               "paymentId": "p_1101",
-              "reason": "DemoPay подтверждает оплату 49.00 USD, это точная сумма счёта. Новых сообщений от DemoPay не будет, поэтому платёж нужно отметить оплаченным вручную, и тариф Team включится."
+              "reason": "DemoPay подтверждает оплату 49.00 USD, это ровно сумма счёта, а повторного уведомления не будет. Поэтому платёж нужно отметить оплаченным вручную, тогда включится тариф Team. От того же сбоя пострадал ещё один платёж, p_1131, его нужно проверить отдельно."
             },
-            "reply": "Hi Maria,\n\nYour Team plan is now switched on. Your payment of 49.00 USD went through on 23 December at 13:03 UTC, and you were charged only once.\n\nThe problem was on our side. We were updating our system at that moment, and it failed to record the confirmation of your payment. That is why your workspace stayed on Free. You did nothing wrong, and you do not need to pay again.\n\nPlease reload the workspace and ask your two colleagues to sign in again. If anyone still cannot get in, just reply to this message.\n\nWe are sorry for the trouble, and good luck with your client call.",
+            "reply": "Hi Maria,\n\nYour payment of 49.00 USD did arrive, and the Team plan is now switched on for your workspace.\n\nThe delay was our fault. You paid on 23 December while we were updating our app, and because of an error on our side the payment was not recorded. That is why your workspace still said Free. The error has since been fixed.\n\nYou do not need to pay again. Please reload the page and ask your two colleagues to try again. If anything still does not work, just reply to this message and we will look into it.\n\nWe are sorry for the trouble, especially right before your client call.",
             "alsoAffected": [
               "p_1131"
             ],

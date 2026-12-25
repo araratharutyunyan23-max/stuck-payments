@@ -1,0 +1,150 @@
+{
+  "ticketId": "T-106",
+  "lang": "ru",
+  "model": "claude-opus-5-6",
+  "effort": "medium",
+  "source": "claude-cli",
+  "recordedAt": "2026-12-25T18:21:40.796Z",
+  "turns": [
+    {
+      "ms": 2998,
+      "calls": [
+        {
+          "tool": "find_payments",
+          "input": {}
+        },
+        {
+          "tool": "get_payment",
+          "input": {
+            "paymentId": "p_1106"
+          }
+        },
+        {
+          "tool": "ask_gateway",
+          "input": {
+            "paymentId": "p_1106"
+          }
+        },
+        {
+          "tool": "get_callbacks",
+          "input": {
+            "paymentId": "p_1106"
+          }
+        },
+        {
+          "tool": "get_delivery_attempts",
+          "input": {
+            "paymentId": "p_1106"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 3271,
+      "calls": [
+        {
+          "tool": "read_app_log",
+          "input": {
+            "from": "2026-12-23T11:18:00Z",
+            "to": "2026-12-23T11:23:00Z"
+          }
+        },
+        {
+          "tool": "read_app_log",
+          "input": {
+            "from": "2026-12-23T11:00:00Z",
+            "to": "2026-12-23T15:10:00Z",
+            "contains": "p_1106"
+          }
+        },
+        {
+          "tool": "read_app_log",
+          "input": {
+            "from": "2026-12-23T11:00:00Z",
+            "to": "2026-12-23T15:10:00Z",
+            "contains": "receipt"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 5334,
+      "calls": [
+        {
+          "tool": "find_same_symptom",
+          "input": {
+            "paymentId": "p_1106"
+          }
+        },
+        {
+          "tool": "read_app_log",
+          "input": {
+            "from": "2026-12-23T09:00:00Z",
+            "to": "2026-12-23T15:10:00Z",
+            "contains": "slow query"
+          }
+        },
+        {
+          "tool": "read_app_log",
+          "input": {
+            "from": "2026-12-23T09:00:00Z",
+            "to": "2026-12-23T15:10:00Z",
+            "contains": "release"
+          }
+        },
+        {
+          "tool": "read_app_log",
+          "input": {
+            "from": "2026-12-23T09:00:00Z",
+            "to": "2026-12-23T15:10:00Z",
+            "contains": "config"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 7898,
+      "calls": [
+        {
+          "tool": "finish",
+          "input": {
+            "paymentId": "p_1106",
+            "cause": "single_charge",
+            "side": "our_system",
+            "whatHappened": "23 декабря в 11:20 UTC клиент один раз оплатил тариф Team на месяц, 49.00 USD. DemoPay сразу прислал уведомление об оплате, но наш сервер обрабатывал его около 12 секунд из-за медленной записи в базу, а DemoPay ждёт ответа 10 секунд. Поэтому через минуту DemoPay прислал то же уведомление ещё раз. Наш сервер понял, что платёж уже оплачен, но всё равно отправил вторую квитанцию.",
+            "evidence": [
+              {
+                "ref": "gateway:p_1106",
+                "why": "DemoPay подтверждает одну оплату на 49.00 USD. Других платежей у клиента в нашей базе нет."
+              },
+              {
+                "ref": "log:4103",
+                "why": "Вторая квитанция отправлена по тому же платежу и тому же счёту, что и первая."
+              },
+              {
+                "ref": "callback:cb_36",
+                "why": "Второе уведомление было повтором: платёж к этому моменту уже был отмечен как оплаченный."
+              },
+              {
+                "ref": "delivery:dl_35",
+                "why": "DemoPay не дождался нашего ответа за 10 секунд, поэтому отправил уведомление ещё раз."
+              },
+              {
+                "ref": "log:4099",
+                "why": "Показывает, почему мы ответили поздно: запись в базу заняла почти 12 секунд."
+              }
+            ],
+            "fix": {
+              "kind": "none",
+              "paymentId": null,
+              "reason": "Деньги списаны один раз, счёт оплачен, возвращать нечего. Разработчикам нужно исправить отправку квитанций: повторное уведомление об уже оплаченном платеже не должно вызывать второе письмо. Записей о том, что это исправлено, мы в журнале не нашли."
+            },
+            "reply": "Hello Peter,\n\nNo, you were not charged twice. We checked with our payment provider, and there is one payment of 49.00 USD for your month of Team, made on 23 December.\n\nThe second receipt was our mistake. Our system was slow to record your payment and then sent the same receipt again. Both emails are about the same payment, so there is nothing to send back.\n\nYour invoice is paid and you do not need to do anything. You can keep either receipt and ignore the other one. We are sorry for the confusion.",
+            "alsoAffected": [],
+            "warning": null
+          }
+        }
+      ]
+    }
+  ]
+}

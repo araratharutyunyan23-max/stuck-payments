@@ -2,6 +2,7 @@
 
 import type { Page } from '@playwright/test';
 import {
+  confirmButton,
   expect,
   expectNoSidewaysScroll,
   investigate,
@@ -29,7 +30,7 @@ test.describe('in Russian', () => {
       receipt(page).getByRole('heading', { name: 'Оплачено, но уведомление потерялось у нас' }),
     ).toBeVisible();
     await expect(timeline(page).getByText('p_1101: оплачен, 49.00 USD')).toBeVisible();
-    await receipt(page).getByRole('button', { name: 'Подтвердить' }).click();
+    await confirmButton(page).click();
     await expect(receipt(page).getByText('Подтвердил человек')).toBeVisible();
     await expect(ticketButton(page, 'Maria Keller')).toContainText('исправлено');
   });
@@ -39,7 +40,7 @@ test.describe('in Russian', () => {
     await investigate(page);
     await expect(receipt(page).getByText('Осторожно')).toBeVisible();
     await expect(timeline(page).getByText('p_1101')).toHaveCount(0);
-    await expect(receipt(page).getByRole('button', { name: 'Подтвердить' })).toHaveCount(0);
+    await expect(confirmButton(page)).toHaveCount(0);
   });
 });
 
@@ -72,7 +73,7 @@ for (const [width, height] of [
 
       await investigate(page);
       await expectNoSidewaysScroll(page);
-      await receipt(page).getByRole('button', { name: 'Confirm' }).tap();
+      await confirmButton(page).tap();
       await expect(receipt(page).getByText('Confirmed by a person')).toBeInViewport();
       await expectNoSidewaysScroll(page);
     });
@@ -116,7 +117,7 @@ test('everything can be done with the keyboard', async ({ page }) => {
   await tabTo(page, 'Go to the fix');
   await page.keyboard.press('Enter');
   await tabTo(page, 'Confirm');
-  await expect(page.getByRole('button', { name: 'Confirm' })).toBeInViewport();
+  await expect(confirmButton(page)).toBeInViewport();
   await page.keyboard.press('Enter');
   await expect(receipt(page).getByText('Confirmed by a person')).toBeVisible();
   // The button is gone, so the focus has to be on the result and not at the top of the page.
@@ -136,7 +137,7 @@ test('a button that is working stays readable under the mouse', async ({ page })
   await openTicket(page, 'T-101');
   await investigate(page);
   await page.route('**/api/proposals/*/confirm', () => {}); // never answers
-  const confirm = receipt(page).getByRole('button', { name: 'Confirm' });
+  const confirm = confirmButton(page);
   await confirm.click();
   await expect(confirm).toHaveAttribute('aria-disabled', 'true');
   const working = await confirm.evaluate((button) => getComputedStyle(button).backgroundColor);
@@ -151,11 +152,11 @@ test.describe('with animation', () => {
     await openTicket(page, 'T-101');
     await receipt(page).getByRole('button', { name: 'Investigate' }).click();
     await expect(receipt(page).getByText(/^2\. /)).toBeVisible();
-    await expect(receipt(page).getByText(/^7\. /)).toHaveCount(0);
+    await expect(confirmButton(page)).toHaveCount(0);
     await expect(ticketButton(page, 'Maria Keller')).toContainText('15:06');
 
     await receipt(page).getByRole('button', { name: 'Skip animation' }).click();
-    await expect(receipt(page).getByRole('button', { name: 'Confirm' })).toBeVisible();
+    await expect(confirmButton(page)).toBeVisible();
     await expect(ticketButton(page, 'Maria Keller')).toContainText('investigated');
   });
 });
@@ -171,7 +172,7 @@ test.describe('when the server has forgotten the run', () => {
     // The run itself goes on, and the server allows one at a time.
     await expect.poll(async () => (await savedTicket(page, 'T-101')).state).toBe('investigated');
     await receipt(page).getByRole('button', { name: 'Investigate again' }).click();
-    await expect(receipt(page).getByRole('button', { name: 'Confirm' })).toBeVisible();
+    await expect(confirmButton(page)).toBeVisible();
   });
 });
 

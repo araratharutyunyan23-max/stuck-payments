@@ -1,0 +1,77 @@
+{
+  "ticketId": "T-109",
+  "lang": "en",
+  "model": "claude-opus-5-6",
+  "effort": "medium",
+  "source": "claude-cli",
+  "recordedAt": "2026-12-25T18:21:56.000Z",
+  "turns": [
+    {
+      "ms": 2812,
+      "calls": [
+        {
+          "tool": "find_payments",
+          "input": {}
+        },
+        {
+          "tool": "get_payment",
+          "input": {
+            "paymentId": "p_1110"
+          }
+        },
+        {
+          "tool": "ask_gateway",
+          "input": {
+            "paymentId": "p_1110"
+          }
+        },
+        {
+          "tool": "get_callbacks",
+          "input": {
+            "paymentId": "p_1110"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 6899,
+      "calls": [
+        {
+          "tool": "finish",
+          "input": {
+            "paymentId": "p_1110",
+            "cause": "paid_after_cancel",
+            "side": "nobody",
+            "whatHappened": "The customer started a bank transfer for the yearly Pro plan on 22 December at 17:52 UTC and cancelled the order at 18:00 UTC. DemoPay confirmed the transfer of 90.00 EUR at 18:07 UTC, after the order had been cancelled. Our server received the callback and recorded the payment as paid, while the invoice stayed cancelled. It looks like the transfer was already on its way when the customer cancelled, but this is our inference from the times.",
+            "evidence": [
+              {
+                "ref": "gateway:p_1110",
+                "why": "DemoPay itself confirms that the full amount arrived and was not returned."
+              },
+              {
+                "ref": "invoice:inv_2109",
+                "why": "The order was cancelled about seven minutes before the money arrived, so nothing was owed any more."
+              },
+              {
+                "ref": "callback:cb_24",
+                "why": "Our server accepted the message about the payment at once, so nothing failed on our side."
+              },
+              {
+                "ref": "payment:p_1110",
+                "why": "Our record agrees with DemoPay, and this is the only payment for the invoice."
+              }
+            ],
+            "fix": {
+              "kind": "refund",
+              "paymentId": "p_1110",
+              "reason": "DemoPay received 90.00 EUR for an invoice that was already cancelled, and the customer does not want the plan. This is the only payment for the invoice, so it should be returned in full."
+            },
+            "reply": "Hello Daniel,\n\nWe have refunded your payment of 90.00 EUR in full. Your bank decides when the money appears in your account.\n\nYou cancelled the order on 22 December, and your bank transfer reached us a few minutes later. It was most likely already on its way when you cancelled, so the cancellation did not stop it.\n\nYour order remains cancelled. You do not need to do anything else. We are sorry for the trouble.",
+            "alsoAffected": [],
+            "warning": null
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "ticketId": "T-110",
+  "lang": "en",
+  "model": "claude-opus-5-6",
+  "effort": "medium",
+  "source": "claude-cli",
+  "recordedAt": "2026-12-25T18:22:16.660Z",
+  "turns": [
+    {
+      "ms": 2961,
+      "calls": [
+        {
+          "tool": "find_payments",
+          "input": {}
+        },
+        {
+          "tool": "get_payment",
+          "input": {
+            "paymentId": "p_1111"
+          }
+        },
+        {
+          "tool": "ask_gateway",
+          "input": {
+            "paymentId": "p_1111"
+          }
+        },
+        {
+          "tool": "get_callbacks",
+          "input": {
+            "paymentId": "p_1111"
+          }
+        },
+        {
+          "tool": "get_delivery_attempts",
+          "input": {
+            "paymentId": "p_1111"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 3775,
+      "calls": [
+        {
+          "tool": "read_app_log",
+          "input": {
+            "from": "2026-12-16T11:35:00Z",
+            "to": "2026-12-16T11:50:00Z"
+          }
+        },
+        {
+          "tool": "read_app_log",
+          "input": {
+            "from": "2026-12-02T10:15:00Z",
+            "to": "2026-12-23T15:10:00Z",
+            "contains": "p_1111"
+          }
+        },
+        {
+          "tool": "read_app_log",
+          "input": {
+            "from": "2026-12-16T11:42:00Z",
+            "to": "2026-12-23T15:10:00Z",
+            "contains": "refund"
+          }
+        },
+        {
+          "tool": "read_app_log",
+          "input": {
+            "from": "2026-12-16T11:42:00Z",
+            "to": "2026-12-23T15:10:00Z",
+            "contains": "release"
+          }
+        },
+        {
+          "tool": "find_same_symptom",
+          "input": {
+            "paymentId": "p_1111"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 9513,
+      "calls": [
+        {
+          "tool": "finish",
+          "input": {
+            "paymentId": "p_1111",
+            "cause": "refund_not_synced",
+            "side": "our_system",
+            "whatHappened": "The customer paid 12.00 USD for the monthly Pro plan on 2 December. On 16 December at 11:42 UTC the full amount was returned through the DemoPay dashboard. DemoPay sent us a callback about the refund, but our server does not know this type of message and ignored it, so our record still says paid. We do not know if this has been repaired since: the log shows later releases, but none of them mentions refunds.",
+            "evidence": [
+              {
+                "ref": "gateway:p_1111",
+                "why": "DemoPay confirms that the full 12.00 USD was returned to the customer."
+              },
+              {
+                "ref": "callback:cb_2",
+                "why": "The message about the refund reached our server, but it was not applied."
+              },
+              {
+                "ref": "log:4004",
+                "why": "Shows the reason: our server does not recognise refund messages."
+              },
+              {
+                "ref": "payment:p_1111",
+                "why": "Our record was never updated after the refund, which is why the customer still sees the month as paid."
+              }
+            ],
+            "fix": {
+              "kind": "mark_refunded",
+              "paymentId": "p_1111",
+              "reason": "DemoPay has already returned the full 12.00 USD, so only our record has to change. The facts do not show if a renewal is planned, so please check this and write to the customer. Developers have to teach our server to accept refund callbacks, or the next refund will be missed too."
+            },
+            "reply": "Здравствуйте, Елена.\n\nМы исправили запись: платёж за декабрь на 12.00 USD теперь отмечен как возвращённый. Вся сумма была возвращена 16 декабря, а в аккаунте осталась отметка об оплате из-за ошибки на нашей стороне: наша система не учла возврат. Извините за путаницу.\n\nВы также пишете, что не хотите новых списаний. Мы отдельно проверяем, не запланировано ли продление подписки, и напишем вам, когда будем знать точно. Сейчас от вас ничего не требуется.",
+            "alsoAffected": [],
+            "warning": null
+          }
+        }
+      ]
+    }
+  ]
+}

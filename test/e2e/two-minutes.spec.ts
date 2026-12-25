@@ -2,6 +2,7 @@
 
 import type { Page } from '@playwright/test';
 import {
+  confirmButton,
   expect,
   investigate,
   openTicket,
@@ -15,8 +16,7 @@ import {
   timeline,
 } from './demo.ts';
 
-const confirmButton = (page: Page) => receipt(page).getByRole('button', { name: 'Confirm' });
-const copyButton = (page: Page) => receipt(page).getByRole('button', { name: 'Copy' });
+const copyButton = (page: Page) => receipt(page).getByRole('button', { name: 'Copy', exact: true });
 const stamp = (page: Page) => receipt(page).getByText('Confirmed by a person');
 const fixOnTimeline = (page: Page) => timeline(page).getByText('Payment p_1101 marked as paid');
 
@@ -37,7 +37,7 @@ test('a stuck payment is investigated, explained and fixed after a click', async
   expect(await savedProposal(page, 'T-101')).toMatchObject({ state: 'waiting', paymentId: 'p_1101' });
 
   // The reply speaks as if the fix is already applied, so nobody can take it before that.
-  await expect(receipt(page).getByText('Your Team plan is now switched on')).toBeVisible();
+  await expect(receipt(page).getByText('Hi Maria,')).toBeVisible();
   await expect(copyButton(page)).toHaveCount(0);
 
   await confirmButton(page).click();
@@ -103,7 +103,7 @@ test('Reject leaves the data as it was and takes the reply away', async ({ page 
   await expect(receipt(page).getByText('Nothing has changed.')).toBeVisible();
   await expect(ticketButton(page, 'Maria Keller')).toContainText('fix rejected');
   await expect(receipt(page).getByText('The fix was not applied, so the reply')).toBeVisible();
-  await expect(receipt(page).getByText('Your Team plan is now switched on')).toHaveCount(0);
+  await expect(receipt(page).getByText('Hi Maria,')).toHaveCount(0);
   await expect(copyButton(page)).toHaveCount(0);
   expect((await savedTicket(page, 'T-101')).known).toEqual(known);
 });
@@ -116,7 +116,7 @@ test('a fix that the server stopped takes the reply away too', async ({ page }) 
   await page.route('**/api/proposals/*/confirm', (route) => route.fulfill({ json: blocked }));
   await confirmButton(page).click();
   await expect(receipt(page).getByText(result.en)).toBeVisible();
-  await expect(receipt(page).getByText('Your Team plan is now switched on')).toHaveCount(0);
+  await expect(receipt(page).getByText('Hi Maria,')).toHaveCount(0);
   await expect(copyButton(page)).toHaveCount(0);
 });
 

@@ -31,6 +31,9 @@ export { expect };
 export const receipt = (page: Page) => page.getByRole('region', { name: /^(Receipt|Чек)$/ });
 export const timeline = (page: Page) =>
   page.getByRole('region', { name: /^(What happened and when|Что и когда произошло)$/ });
+/** The exact name, because every line of the evidence is a button too, and one can say "DemoPay confirms". */
+export const confirmButton = (page: Page) =>
+  receipt(page).getByRole('button', { name: /^(Confirm|Подтвердить)$/ });
 /** The heading of a printed step: "3. Asks DemoPay". */
 export const step = (page: Page, name: string) => receipt(page).getByText(new RegExp(`^\\d+\\. ${name}$`));
 /** The title of the open ticket. */

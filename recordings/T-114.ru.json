@@ -1,0 +1,129 @@
+{
+  "ticketId": "T-114",
+  "lang": "ru",
+  "model": "claude-opus-5-6",
+  "effort": "medium",
+  "source": "claude-cli",
+  "recordedAt": "2026-12-25T18:23:01.724Z",
+  "turns": [
+    {
+      "ms": 3112,
+      "calls": [
+        {
+          "tool": "find_payments",
+          "input": {}
+        },
+        {
+          "tool": "get_payment",
+          "input": {
+            "paymentId": "p_1115"
+          }
+        },
+        {
+          "tool": "ask_gateway",
+          "input": {
+            "paymentId": "p_1115"
+          }
+        },
+        {
+          "tool": "get_callbacks",
+          "input": {
+            "paymentId": "p_1115"
+          }
+        },
+        {
+          "tool": "get_delivery_attempts",
+          "input": {
+            "paymentId": "p_1115"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 4795,
+      "calls": [
+        {
+          "tool": "read_app_log",
+          "input": {
+            "from": "2026-12-23T10:36:00Z",
+            "to": "2026-12-23T10:43:00Z"
+          }
+        },
+        {
+          "tool": "read_app_log",
+          "input": {
+            "from": "2026-12-22T00:00:00Z",
+            "to": "2026-12-23T15:10:00Z",
+            "contains": "release"
+          }
+        },
+        {
+          "tool": "read_app_log",
+          "input": {
+            "from": "2026-12-22T00:00:00Z",
+            "to": "2026-12-23T15:10:00Z",
+            "contains": "config"
+          }
+        },
+        {
+          "tool": "read_app_log",
+          "input": {
+            "from": "2026-12-23T10:36:00Z",
+            "to": "2026-12-23T15:10:00Z",
+            "contains": "currency"
+          }
+        },
+        {
+          "tool": "find_same_symptom",
+          "input": {
+            "paymentId": "p_1115"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 8587,
+      "calls": [
+        {
+          "tool": "finish",
+          "input": {
+            "paymentId": "p_1115",
+            "cause": "amount_mismatch",
+            "side": "our_system",
+            "whatHappened": "23 декабря в 10:38 UTC клиентка начала оплату тарифа Pro на год. Счёт выставлен на 90.00 EUR, но наша страница оплаты запросила у DemoPay 90.00 USD. В 10:40 UTC DemoPay получил 90.00 USD и сразу прислал нам уведомление. Наш сервер его сохранил, но счёт оставил открытым: судя по всему, потому что валюта не совпала. Поэтому тариф не включился.",
+            "evidence": [
+              {
+                "ref": "gateway:p_1115",
+                "why": "Деньги действительно пришли, но в долларах. DemoPay запросил и получил одну и ту же сумму, значит, клиентка заплатила ровно столько, сколько у неё попросили."
+              },
+              {
+                "ref": "log:4095",
+                "why": "Ошибка возникла у нас: при создании оплаты указана валюта USD, хотя цены взяты из списка в EUR."
+              },
+              {
+                "ref": "invoice:inv_2114",
+                "why": "Счёт выставлен в евро и до сих пор открыт, поэтому тариф не включён."
+              },
+              {
+                "ref": "callback:cb_34",
+                "why": "Уведомление об оплате дошло до нас и сохранено, но к счёту не применено."
+              },
+              {
+                "ref": "log:4096",
+                "why": "Подтверждает, что наш сервер намеренно оставил счёт открытым, а не потерял уведомление."
+              }
+            ],
+            "fix": {
+              "kind": "ask_human",
+              "paymentId": null,
+              "reason": "Решите, принять 90.00 USD как полную оплату счёта на 90.00 EUR и включить тариф или вернуть деньги и попросить оплатить заново в евро. Клиентка заплатила столько, сколько запросила наша страница. Разработчикам нужно исправить валюту на странице оплаты: она должна совпадать с валютой счёта. В журнале не видно, что это уже исправлено, поэтому новая оплата может пройти с той же ошибкой."
+            },
+            "reply": "Hello Sofia,\n\nYour payment did arrive, and nothing is missing on your side. The yearly plan is not active yet because of a mistake on our side.\n\nThe price of the yearly Pro plan is 90.00 EUR, but our checkout charged your card 90.00 USD. Because the currencies did not match, the payment was not applied to your invoice and the plan was not switched on.\n\nWe are now deciding how to put this right and will write to you as soon as we know. Please do not pay again in the meantime. We are sorry for the trouble.",
+            "alsoAffected": [],
+            "warning": null
+          }
+        }
+      ]
+    }
+  ]
+}

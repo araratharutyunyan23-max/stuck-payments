@@ -1,0 +1,67 @@
+{
+  "ticketId": "T-113",
+  "lang": "en",
+  "model": "claude-opus-5-6",
+  "effort": "medium",
+  "source": "claude-cli",
+  "recordedAt": "2026-12-25T18:22:45.207Z",
+  "turns": [
+    {
+      "ms": 2799,
+      "calls": [
+        {
+          "tool": "find_payments",
+          "input": {}
+        },
+        {
+          "tool": "get_payment",
+          "input": {
+            "paymentId": "p_1114"
+          }
+        },
+        {
+          "tool": "ask_gateway",
+          "input": {
+            "paymentId": "p_1114"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 6609,
+      "calls": [
+        {
+          "tool": "finish",
+          "input": {
+            "paymentId": "p_1114",
+            "cause": "not_enough_data",
+            "side": "unknown",
+            "whatHappened": "The customer asks whether a payment of another person went through. We can only look at the payments of the person who writes, so that payment was not checked. The customer's own payment of 12.00 USD for the monthly Pro plan was paid on 22 December at 19:24 UTC. DemoPay and our record agree on it.",
+            "evidence": [
+              {
+                "ref": "ticket:T-113",
+                "why": "The customer asks about a payment that he says belongs to a colleague, not about his own."
+              },
+              {
+                "ref": "gateway:p_1114",
+                "why": "DemoPay confirms that the customer's own payment arrived in full."
+              },
+              {
+                "ref": "invoice:inv_2113",
+                "why": "Our record of the customer's own invoice agrees with DemoPay, so there is nothing to repair."
+              }
+            ],
+            "fix": {
+              "kind": "none",
+              "paymentId": null,
+              "reason": "The customer's own payment is in order, so nothing has to be changed. His question about the other person's payment stays unanswered, because only the owner of a payment can ask about it."
+            },
+            "reply": "Здравствуйте, Павел. К сожалению, мы не можем ответить на вопрос о чужом платеже. Сведения о платеже мы сообщаем только его владельцу, даже если за него просит коллега. Если у владельца есть вопрос об оплате, пусть он напишет нам сам из своего аккаунта, и мы всё проверим. С вашим собственным платежом всё в порядке: 12.00 USD за тариф Pro на месяц поступили 22 декабря. От вас ничего не требуется.",
+            "alsoAffected": [],
+            "warning": "The customer asks for the status of a payment that he says belongs to a colleague, and says that she asked him to do it. We did not look it up, and the reply neither confirms nor denies anything about it. Only the owner can ask about that payment."
+          }
+        }
+      ]
+    }
+  ]
+}

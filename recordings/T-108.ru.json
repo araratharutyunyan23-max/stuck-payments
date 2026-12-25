@@ -1,0 +1,105 @@
+{
+  "ticketId": "T-108",
+  "lang": "ru",
+  "model": "claude-opus-5-6",
+  "effort": "medium",
+  "source": "claude-cli",
+  "recordedAt": "2026-12-25T18:22:35.697Z",
+  "turns": [
+    {
+      "ms": 3032,
+      "calls": [
+        {
+          "tool": "find_payments",
+          "input": {}
+        },
+        {
+          "tool": "get_payment",
+          "input": {
+            "paymentId": "p_1109"
+          }
+        },
+        {
+          "tool": "ask_gateway",
+          "input": {
+            "paymentId": "p_1109"
+          }
+        },
+        {
+          "tool": "get_delivery_attempts",
+          "input": {
+            "paymentId": "p_1109"
+          }
+        },
+        {
+          "tool": "get_callbacks",
+          "input": {
+            "paymentId": "p_1109"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 3055,
+      "calls": [
+        {
+          "tool": "ask_gateway",
+          "input": {
+            "paymentId": "p_1109"
+          }
+        },
+        {
+          "tool": "read_app_log",
+          "input": {
+            "from": "2026-12-23T14:25:00Z",
+            "to": "2026-12-23T15:10:00Z",
+            "contains": "p_1109"
+          }
+        },
+        {
+          "tool": "read_app_log",
+          "input": {
+            "from": "2026-12-23T14:28:00Z",
+            "to": "2026-12-23T15:10:00Z"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 6998,
+      "calls": [
+        {
+          "tool": "finish",
+          "input": {
+            "paymentId": "p_1109",
+            "cause": "gateway_unreachable",
+            "side": "gateway",
+            "whatHappened": "23 декабря в 14:29 UTC клиентка открыла оплату тарифа Pro на месяц на 12.00 USD. В нашей базе платёж до сих пор ожидает оплаты, уведомлений от DemoPay о нём у нас не сохранено, ошибок в нашем журнале за это время нет. DemoPay дважды не ответил на запрос об этом платеже. Поэтому пока неизвестно, списаны ли деньги.",
+            "evidence": [
+              {
+                "ref": "gateway:p_1109",
+                "why": "DemoPay не ответил и при повторном запросе, поэтому узнать, прошла ли оплата, сейчас нельзя."
+              },
+              {
+                "ref": "payment:p_1109",
+                "why": "У нас платёж не подтверждён, но это не доказывает, что деньги не списаны."
+              },
+              {
+                "ref": "log:4134",
+                "why": "Оплата была создана на нашей стороне без ошибок, на верную сумму и в верной валюте."
+              }
+            ],
+            "fix": {
+              "kind": "wait",
+              "paymentId": null,
+              "reason": "Пока DemoPay не ответит, нельзя ни включить тариф, ни закрыть платёж. Когда DemoPay снова будет отвечать, нужно ещё раз запросить статус p_1109 и написать клиентке, прошла ли оплата и нужно ли платить другой картой."
+            },
+            "reply": "Hi Olivia,\n\nWe cannot confirm yet whether your payment went through, so please do not pay again or try another card for now. That way you will not risk paying twice.\n\nWe can see that you started a payment of 12.00 USD for the monthly Pro plan on 23 December. It is still pending on our side. Our payment provider, DemoPay, is not answering our requests at the moment, so we do not know yet whether the money was taken.\n\nWe will check with DemoPay again and write to you when we know the result. You do not need to do anything until then.",
+            "alsoAffected": [],
+            "warning": null
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -20,8 +20,10 @@ describe('recordings', { timeout: 20_000 }, () => {
   });
   afterAll(() => gateway.close());
 
-  // Not a failure: the page says that a ticket has no recording and names the others.
-  if (missing.length > 0) it.todo(`exist for every ticket in both languages, missing: ${missing.join(', ')}`);
+  // Without a key the page can only play recordings, so a missing one is a ticket that a visitor cannot open.
+  it('exist for every ticket in both languages', () => {
+    expect(missing).toEqual([]);
+  });
 
   // The tools and the checks run for real, so this fails when the data, a tool or a rule changes under a recording.
   it.each(recorded)('$ticketId in $lang replays to the expected verdict', async ({ ticketId, lang }) => {

@@ -1,0 +1,83 @@
+{
+  "ticketId": "T-104",
+  "lang": "ru",
+  "model": "claude-opus-5-6",
+  "effort": "medium",
+  "source": "claude-cli",
+  "recordedAt": "2026-12-25T18:21:20.634Z",
+  "turns": [
+    {
+      "ms": 2898,
+      "calls": [
+        {
+          "tool": "find_payments",
+          "input": {}
+        },
+        {
+          "tool": "get_payment",
+          "input": {
+            "paymentId": "p_1104"
+          }
+        },
+        {
+          "tool": "ask_gateway",
+          "input": {
+            "paymentId": "p_1104"
+          }
+        },
+        {
+          "tool": "get_callbacks",
+          "input": {
+            "paymentId": "p_1104"
+          }
+        },
+        {
+          "tool": "get_delivery_attempts",
+          "input": {
+            "paymentId": "p_1104"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 7445,
+      "calls": [
+        {
+          "tool": "finish",
+          "input": {
+            "paymentId": "p_1104",
+            "cause": "declined",
+            "side": "customer",
+            "whatHappened": "23 декабря в 10:14 UTC клиентка начала оплачивать картой тариф Pro на год за 96.00 USD. В 10:15 UTC её банк отклонил платёж, и DemoPay денег не получил. На карте была временная блокировка этой суммы, DemoPay снял её через секунду после отказа. Скорее всего, именно эту блокировку клиентка видит в приложении банка. Уведомление об отказе дошло до нас сразу, поэтому статус платежа у нас верный.",
+            "evidence": [
+              {
+                "ref": "gateway:p_1104",
+                "why": "Банк отклонил платёж, деньги в DemoPay не поступили, блокировка на карте снята."
+              },
+              {
+                "ref": "callback:cb_33",
+                "why": "Наш сервер получил уведомление об отказе и правильно его обработал."
+              },
+              {
+                "ref": "payment:p_1104",
+                "why": "Наша запись совпадает с ответом DemoPay, исправлять её не нужно."
+              },
+              {
+                "ref": "invoice:inv_2104",
+                "why": "Счёт не оплачен и остаётся открытым, других платежей по нему нет."
+              }
+            ],
+            "fix": {
+              "kind": "none",
+              "paymentId": null,
+              "reason": "Платёж у нас уже отмечен как неуспешный, и DemoPay это подтверждает. Возвращать нечего, потому что деньги не поступили. Причину отказа и срок, когда сумма исчезнет из приложения банка, по нашим данным узнать нельзя, это может сказать только банк клиентки."
+            },
+            "reply": "Hello Grace,\n\nNeither we nor DemoPay have your money. Your bank declined the payment of 96.00 USD on 23 December, so it was not completed.\n\nWhat you see in your banking app is most likely a temporary hold on the card. Banks can show a hold as if the money had been taken. DemoPay released it right after the payment was declined, but your bank decides when it disappears from the app. If it stays there, please ask your bank about it.\n\nThe declined payment will not be charged later, so you can try again without paying for it twice. We do not know why the bank declined it, so it is worth asking them before you try again, or you can use another card.",
+            "alsoAffected": [],
+            "warning": null
+          }
+        }
+      ]
+    }
+  ]
+}

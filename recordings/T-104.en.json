@@ -1,0 +1,83 @@
+{
+  "ticketId": "T-104",
+  "lang": "en",
+  "model": "claude-opus-5-6",
+  "effort": "medium",
+  "source": "claude-cli",
+  "recordedAt": "2026-12-25T18:21:14.902Z",
+  "turns": [
+    {
+      "ms": 2992,
+      "calls": [
+        {
+          "tool": "find_payments",
+          "input": {}
+        },
+        {
+          "tool": "get_payment",
+          "input": {
+            "paymentId": "p_1104"
+          }
+        },
+        {
+          "tool": "ask_gateway",
+          "input": {
+            "paymentId": "p_1104"
+          }
+        },
+        {
+          "tool": "get_callbacks",
+          "input": {
+            "paymentId": "p_1104"
+          }
+        },
+        {
+          "tool": "get_delivery_attempts",
+          "input": {
+            "paymentId": "p_1104"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 7241,
+      "calls": [
+        {
+          "tool": "finish",
+          "input": {
+            "paymentId": "p_1104",
+            "cause": "declined",
+            "side": "customer",
+            "whatHappened": "The customer tried to buy the yearly Pro plan by card on 23 December at 10:14 UTC. Her bank declined the payment of 96.00 USD at 10:15 UTC, and DemoPay received no money. DemoPay released the hold on the card one second later. The 96.00 USD in her banking app is most likely this hold, which her bank still shows. Our record says failed, and that is correct.",
+            "evidence": [
+              {
+                "ref": "gateway:p_1104",
+                "why": "DemoPay confirms that the bank said no, that no money was received and that the hold on the card was released."
+              },
+              {
+                "ref": "callback:cb_33",
+                "why": "DemoPay told our server about the decline, and our server applied it correctly."
+              },
+              {
+                "ref": "payment:p_1104",
+                "why": "Our record agrees with DemoPay, so there is nothing to correct."
+              },
+              {
+                "ref": "invoice:inv_2104",
+                "why": "The invoice is still unpaid, so the customer has not bought the plan yet."
+              }
+            ],
+            "fix": {
+              "kind": "none",
+              "paymentId": null,
+              "reason": "Our record already matches DemoPay, and there is no money to return. The facts do not say why the bank declined the payment or when the banking app will stop showing the amount. Only the customer's bank can answer that."
+            },
+            "reply": "Hello Grace,\n\nNeither we nor DemoPay have your money. Your bank declined the payment of 96.00 USD on 23 December, so it was not completed.\n\nWhat you see in your banking app is most likely a hold, which is an amount the bank sets aside while a payment is being checked. DemoPay released it right after the decline, but a bank may take some time to update what it shows. Your bank can tell you when the amount will disappear and why the payment was declined.\n\nThis payment is closed and will not be charged later, so a new attempt would not make you pay for it twice. If you still want the yearly Pro plan, we suggest asking your bank about the decline first, or using another card.",
+            "alsoAffected": [],
+            "warning": null
+          }
+        }
+      ]
+    }
+  ]
+}

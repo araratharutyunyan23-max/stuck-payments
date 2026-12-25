@@ -4,14 +4,26 @@
   "model": "claude-opus-5-6",
   "effort": "medium",
   "source": "claude-cli",
-  "recordedAt": "2026-12-25T16:54:21.535Z",
+  "recordedAt": "2026-12-25T18:21:37.523Z",
   "turns": [
     {
-      "ms": 3078,
+      "ms": 3060,
       "calls": [
         {
           "tool": "find_payments",
           "input": {}
+        },
+        {
+          "tool": "ask_gateway",
+          "input": {
+            "paymentId": "p_1107"
+          }
+        },
+        {
+          "tool": "ask_gateway",
+          "input": {
+            "paymentId": "p_1108"
+          }
         },
         {
           "tool": "get_payment",
@@ -26,13 +38,7 @@
           }
         },
         {
-          "tool": "ask_gateway",
-          "input": {
-            "paymentId": "p_1107"
-          }
-        },
-        {
-          "tool": "ask_gateway",
+          "tool": "get_callbacks",
           "input": {
             "paymentId": "p_1108"
           }
@@ -40,7 +46,7 @@
       ]
     },
     {
-      "ms": 7360,
+      "ms": 8577,
       "calls": [
         {
           "tool": "finish",
@@ -48,31 +54,31 @@
             "paymentId": "p_1108",
             "cause": "paid_twice",
             "side": "customer",
-            "whatHappened": "On 23 December at 08:12 UTC the customer opened a payment for Team, monthly, and at 08:13 UTC a second one for the same invoice. He says the page was slow, so he paid again in another tab. DemoPay took 49.00 USD at 08:14 UTC and another 49.00 USD at 08:15 UTC. The invoice needed only one payment, so the second charge is extra.",
+            "whatHappened": "The customer opened two payments for the same invoice for the monthly Team plan on 23 December, at 08:12 and 08:13 UTC. He says the page was slow, so he paid again in a second tab. DemoPay took 49.00 USD at 08:14 UTC and another 49.00 USD at 08:15 UTC. The first payment had already paid the invoice, so the second one was not needed.",
             "evidence": [
               {
                 "ref": "gateway:p_1108",
-                "why": "DemoPay confirms that the second 49.00 USD was really taken and has not been returned. This is the later charge."
+                "why": "DemoPay confirms that it really received the second charge, and that it came after the first one."
               },
               {
                 "ref": "gateway:p_1107",
-                "why": "DemoPay confirms that the first 49.00 USD was also taken in full, so there are two real charges."
+                "why": "DemoPay confirms that the first charge is real too, so the customer paid twice."
               },
               {
                 "ref": "invoice:inv_2107",
-                "why": "There is one invoice for 49.00 USD, and the first payment already covered it."
+                "why": "There is only one invoice, and the first payment had already paid it."
               },
               {
                 "ref": "payment:p_1108",
-                "why": "Our record ties the second payment to the same invoice, so it did not buy anything separate."
+                "why": "Our record ties the second payment to the same invoice and shows it was opened while the first one was still unfinished."
               }
             ],
             "fix": {
               "kind": "refund",
               "paymentId": "p_1108",
-              "reason": "DemoPay confirms two full charges for one invoice. The later one, 49.00 USD, should go back to the customer, and the first one keeps the Team plan paid."
+              "reason": "DemoPay confirms two charges of 49.00 USD for one invoice. The later one, p_1108, should be returned. The first one, p_1107, stays and keeps the Team plan paid."
             },
-            "reply": "Артём, здравствуйте. Вы правы, деньги действительно списались дважды. Мы оформили возврат второго платежа на 49 USD.\n\nОба платежа прошли 23 декабря: первый в 08:14 UTC, второй в 08:15 UTC. Они относятся к одному и тому же счёту, поэтому второй был лишним. Так получилось, потому что оплата прошла и на первой странице, и в новой вкладке.\n\nПервый платёж остаётся в силе, тариф Team на месяц оплачен, подписка у вас одна. Деньги вернутся тем же способом, которым вы платили. Когда именно они появятся на счёте, зависит от вашего банка. Делать ничего не нужно.",
+            "reply": "Здравствуйте, Артём. Вы правы, 23 декабря за одну подписку прошло две оплаты по 49.00 USD. Вторую мы вернули.\n\nТак получилось потому, что оплата прошла и в первой вкладке, и во второй. Первый платёж остаётся в силе, им оплачен тариф Team на месяц. Подписка у вас одна.\n\nДеньги вернутся на карту, с которой вы платили. Когда именно они появятся на счёте, зависит от вашего банка. Делать ничего не нужно.",
             "alsoAffected": [],
             "warning": null
           }

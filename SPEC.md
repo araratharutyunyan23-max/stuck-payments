@@ -90,6 +90,9 @@ recordings/            what the model decided, one file per ticket and language
 evals/                 cases with expected answers, runner, a rules-only baseline, results
 evals/unseen/          the second set of tickets with its own data, never shown on the page
 test/                  unit and API tests, test/e2e for the browser
+docs/                  the pictures of the README
+Dockerfile             build stage and run stage of node:22-slim, runs as a user without rights
+.npmrc                 no install scripts: npm 10 would compile better-sqlite3, which already brings its binaries
 ```
 
 **The agent loop is our own code** on the Messages API with tool use. It is short, and we need to stand between the model and every tool call: count steps, stream events, check the verdict, record and replay.

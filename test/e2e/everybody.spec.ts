@@ -7,9 +7,11 @@ import {
   investigate,
   openTicket,
   receipt,
+  savedTicket,
   step,
   test,
   ticketButton,
+  ticketTitle,
   timeline,
 } from './demo.ts';
 
@@ -26,7 +28,7 @@ test.describe('in Russian', () => {
     await expect(
       receipt(page).getByRole('heading', { name: 'Оплачено, но уведомление потерялось у нас' }),
     ).toBeVisible();
-    await expect(timeline(page).getByText('DemoPay о p_1101: оплачен, 49.00 USD')).toBeVisible();
+    await expect(timeline(page).getByText('p_1101: оплачен, 49.00 USD')).toBeVisible();
     await receipt(page).getByRole('button', { name: 'Подтвердить' }).click();
     await expect(receipt(page).getByText('Подтвердил человек')).toBeVisible();
     await expect(ticketButton(page, 'Maria Keller')).toContainText('исправлено');
@@ -64,7 +66,7 @@ for (const [width, height] of [
       await expectNoSidewaysScroll(page);
 
       await page.getByRole('button', { name: 'Another ticket' }).tap();
-      await expect(ticketButton(page, 'Victor Hale')).toBeVisible();
+      await expect(ticketButton(page, 'Victor Hale')).toContainText('T-112');
       await expectNoSidewaysScroll(page);
       await page.getByRole('button', { name: 'Close the list' }).tap();
 
@@ -73,6 +75,25 @@ for (const [width, height] of [
       await receipt(page).getByRole('button', { name: 'Confirm' }).tap();
       await expect(receipt(page).getByText('Confirmed by a person')).toBeInViewport();
       await expectNoSidewaysScroll(page);
+    });
+
+    test('Investigate is on the first screen, and an opened ticket starts at its title', async ({ page }) => {
+      await openTicket(page, 'T-101');
+      await expect(page.getByRole('button', { name: 'Investigate' })).toBeInViewport({ ratio: 1 });
+
+      await investigate(page);
+      await receipt(page).getByRole('button', { name: 'Reject' }).tap();
+      await receipt(page).getByRole('button', { name: 'Open T-112' }).tap();
+      const title = ticketTitle(page, 'Team payment is stuck');
+      await expect(title).toBeInViewport({ ratio: 1 });
+      await expect(title).toBeFocused();
+    });
+
+    test('the explanation below does not jump when the ticket arrives', async ({ page }) => {
+      await page.route('**/api/tickets/T-101', () => {}); // never answers
+      await page.goto('/#T-101');
+      await expect(page.getByRole('heading', { name: 'How it works' })).toBeAttached();
+      await expect(page.getByRole('heading', { name: 'How it works' })).not.toBeInViewport();
     });
   });
 }
@@ -102,6 +123,27 @@ test('everything can be done with the keyboard', async ({ page }) => {
   await expect(receipt(page).locator(':focus')).toContainText('The fix is applied');
 });
 
+test('the first Tab offers a way past the list of tickets', async ({ page }) => {
+  await openTicket(page, 'T-101');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(ticketTitle(page, 'Paid for Team, still on Free')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Investigate' })).toBeFocused();
+});
+
+test('a button that is working stays readable under the mouse', async ({ page }) => {
+  await openTicket(page, 'T-101');
+  await investigate(page);
+  await page.route('**/api/proposals/*/confirm', () => {}); // never answers
+  const confirm = receipt(page).getByRole('button', { name: 'Confirm' });
+  await confirm.click();
+  await expect(confirm).toHaveAttribute('aria-disabled', 'true');
+  const working = await confirm.evaluate((button) => getComputedStyle(button).backgroundColor);
+  await page.mouse.move(0, 0);
+  await expect(confirm).toHaveCSS('background-color', working);
+});
+
 test.describe('with animation', () => {
   test.use({ contextOptions: { reducedMotion: 'no-preference' } });
 
@@ -118,9 +160,24 @@ test.describe('with animation', () => {
   });
 });
 
+test.describe('when the server has forgotten the run', () => {
+  test.use({ expectedErrors: /status of 404/ });
+
+  test('the page says so, and the ticket can be investigated again', async ({ page }) => {
+    await openTicket(page, 'T-101');
+    await page.route('**/api/runs/*/events', (route) => route.fulfill({ status: 404 }), { times: 1 });
+    await page.getByRole('button', { name: 'Investigate' }).click();
+    await expect(receipt(page).getByText('The connection to this investigation is lost.')).toBeVisible();
+    // The run itself goes on, and the server allows one at a time.
+    await expect.poll(async () => (await savedTicket(page, 'T-101')).state).toBe('investigated');
+    await receipt(page).getByRole('button', { name: 'Investigate again' }).click();
+    await expect(receipt(page).getByRole('button', { name: 'Confirm' })).toBeVisible();
+  });
+});
+
 test.describe('without a recording', () => {
   // The browser itself writes every answer with an error status into the console.
-  test.use({ expectedErrors: /status of 503/ });
+  test.use({ expectedErrors: /status of 503/, viewport: { width: 360, height: 640 } });
 
   test('a ticket says that it has none and names the ones that do', async ({ page }) => {
     // Answered here and not by the server: the test has to work when every ticket is recorded.
@@ -129,8 +186,9 @@ test.describe('without a recording', () => {
       route.fulfill({ status: 503, json: { error: { code: 'no_recording', message } } }),
     );
     await openTicket(page, 'T-102');
-    await receipt(page).getByRole('button', { name: 'Investigate' }).click();
-    await expect(receipt(page).getByRole('status').filter({ hasText: message.en })).toBeVisible();
+    await page.getByRole('button', { name: 'Investigate' }).click();
+    // On a phone the receipt begins below the button.
+    await expect(receipt(page).getByRole('status').filter({ hasText: message.en })).toBeInViewport();
     await expect(page.getByRole('alert')).toHaveCount(0);
   });
 });

@@ -1,6 +1,8 @@
+import type { ReactNode } from 'react';
 import type {
   CheckEvent,
   Lang,
+  Proposal,
   RunStartedEvent,
   TicketDetails,
   TimelineEntry,
@@ -20,11 +22,14 @@ interface PrintedPaperProps {
   run: Run;
   printed: PrintedReceipt;
   facts: readonly TimelineEntry[];
+  proposal: Proposal | null;
   decision: Decision | null;
+  suggestion: ReactNode;
   actions: ReceiptActions;
 }
 
-export function PrintedPaper({ ticket, run, printed, facts, decision, actions }: PrintedPaperProps) {
+export function PrintedPaper(props: PrintedPaperProps) {
+  const { ticket, run, printed, facts, proposal, decision, suggestion, actions } = props;
   const { lang, say, t } = useLanguage();
   const { started, blocks, verdict, parts, failure } = printed;
   const isWorking = !printed.complete && run.connection !== 'lost';
@@ -63,13 +68,7 @@ export function PrintedPaper({ ticket, run, printed, facts, decision, actions }:
 
       {run.connection !== 'open' && (
         <div className="mt-4">
-          {run.connection === 'lost' ? (
-            <Notice action={t.problem.reconnect} onAction={actions.reconnect}>
-              {t.problem.lost}
-            </Notice>
-          ) : (
-            <Notice>{t.problem.reconnecting}</Notice>
-          )}
+          <Notice>{run.connection === 'lost' ? t.problem.lost : t.problem.reconnecting}</Notice>
         </div>
       )}
       {isWorking && !verdict && <div aria-hidden="true" className="print-head mt-4 mb-1" />}
@@ -82,12 +81,14 @@ export function PrintedPaper({ ticket, run, printed, facts, decision, actions }:
       )}
       {verdict && (
         <Verdict
-          event={verdict}
+          verdict={verdict.verdict}
           parts={parts}
           run={run}
           ticket={ticket}
           facts={facts}
+          proposal={proposal}
           decision={decision}
+          suggestion={suggestion}
           actions={actions}
         />
       )}

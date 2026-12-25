@@ -122,7 +122,8 @@ function knownTicket(ticketId: string | null, tickets: readonly TicketSummary[])
 
 /** Nobody looks at the ticket that was open before, so its receipt does not have to be printed slowly. */
 function selectTicket(state: DemoState, ticketId: string): DemoState {
-  if (ticketId === state.ticketId) return state;
+  const isTicket = state.tickets.some(({ id }) => id === ticketId);
+  if (!isTicket || ticketId === state.ticketId) return state;
   const left = state.ticketId === null ? state : updateRun(state, state.ticketId, { type: 'skipped' });
   return { ...left, ticketId, startProblem: null };
 }
@@ -139,17 +140,13 @@ function updateRun(state: DemoState, ticketId: string, action: RunAction): DemoS
   const run = runReducer(before, action);
   return {
     ...state,
-    activeId: activeAfter(state, ticketId, run, action),
+    activeId: isOver(run) && state.activeId === ticketId ? null : state.activeId,
     runs: { ...state.runs, [ticketId]: run },
   };
 }
 
-/** A lost run must not keep the visitor from the other tickets. If it comes back, it is active again. */
-function activeAfter(state: DemoState, ticketId: string, run: Run, action: RunAction): string | null {
-  if (isFinished(run) || run.connection === 'lost')
-    return state.activeId === ticketId ? null : state.activeId;
-  return action.type === 'connection' ? ticketId : state.activeId;
-}
+/** A lost run never comes back, so it must not keep the visitor from the other tickets. */
+const isOver = (run: Run) => isFinished(run) || run.connection === 'lost';
 
 function decide(state: DemoState, decision: Decision): DemoState {
   return { ...state, decisions: { ...state.decisions, [decision.proposal.id]: decision } };

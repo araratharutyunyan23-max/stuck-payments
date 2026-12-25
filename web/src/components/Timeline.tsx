@@ -40,6 +40,7 @@ export function Timeline({ known, facts, isLive, isGatewayAsked, marked, onBack 
       <h2 id="timeline-title" className="border-t border-line pt-5 text-[0.9375rem] font-semibold">
         {t.timeline.title}
       </h2>
+      <p className="mt-1 max-w-[60ch] text-sm text-pretty text-muted">{t.timeline.legend}</p>
       <div className="sticky top-0 z-10 mt-2 grid grid-cols-[4.375rem_minmax(0,1fr)] bg-panel text-sm font-semibold">
         <span className="py-1.5 font-mono text-xs leading-5 font-normal text-muted">UTC</span>
         <div className="flex flex-wrap gap-x-4 py-1.5">
@@ -172,13 +173,15 @@ function Fact({
         {say(entry.title)}
       </span>
       {mark && (
-        <button
-          type="button"
-          className={`link block split:sr-only split:focus:not-sr-only ${isGateway ? 'ms-auto' : ''}`}
-          onClick={context.onBack}
-        >
-          {t.timeline.backToReceipt}
-        </button>
+        <div>
+          <button
+            type="button"
+            className="link split:sr-only split:focus:not-sr-only"
+            onClick={context.onBack}
+          >
+            {t.timeline.backToReceipt}
+          </button>
+        </div>
       )}
     </div>
   );

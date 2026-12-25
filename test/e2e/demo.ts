@@ -33,22 +33,23 @@ export const timeline = (page: Page) =>
   page.getByRole('region', { name: /^(What happened and when|Что и когда произошло)$/ });
 /** The heading of a printed step: "3. Asks DemoPay". */
 export const step = (page: Page, name: string) => receipt(page).getByText(new RegExp(`^\\d+\\. ${name}$`));
+/** The title of the open ticket. */
+export const ticketTitle = (page: Page, subject: string) =>
+  page.getByRole('heading', { level: 2, name: subject });
 export const ticketButton = (page: Page, customer: string) =>
   page.getByRole('navigation').getByRole('button', { name: customer });
 
 export async function openTicket(page: Page, ticketId: string): Promise<void> {
   await page.goto(`/#${ticketId}`);
-  // The number stands in the message on a wide screen and in the line above it on a phone.
-  await expect(page.getByText(ticketId, { exact: true }).filter({ visible: true })).toBeVisible();
+  // The timeline comes together with the ticket.
+  await expect(timeline(page)).toBeVisible();
 }
 
 export async function investigate(page: Page): Promise<void> {
-  await receipt(page)
-    .getByRole('button', { name: /^(Investigate|Разобраться)$/ })
-    .click();
-  // The draft reply is the last thing on the paper. When DemoPay is silent, every question to it takes seconds.
-  const lastLine = receipt(page).getByRole('button', { name: /^(Copy|Скопировать)$/ });
-  await expect(lastLine).toBeVisible({ timeout: 20_000 });
+  await page.getByRole('button', { name: /^(Investigate|Разобраться)$/ }).click();
+  // The draft reply is the last part of the paper. When DemoPay is silent, every question to it takes seconds.
+  const lastPart = receipt(page).getByRole('heading', { name: /^(Draft reply|Черновик ответа)/ });
+  await expect(lastPart).toBeVisible({ timeout: 20_000 });
 }
 
 /** What the server has saved about a ticket, asked with the cookie of this visitor. */

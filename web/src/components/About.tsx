@@ -33,6 +33,7 @@ export function About({ meta }: { meta: Meta }) {
         <div className="max-w-[68ch] space-y-3 text-pretty">
           <p>{decisions}</p>
           <p>{t.about.realRun}</p>
+          <p>{t.about.notChecked}</p>
           <p>{t.about.madeUp}</p>
         </div>
       </Topic>
@@ -85,48 +86,52 @@ const MEASURES: {
   { name: 'date', value: (_result, _t, date) => date },
 ];
 
-/** Models are columns: there are few of them, and the table stays narrow enough for a phone. */
 function Evals({ evals }: { evals: readonly EvalSummary[] }) {
-  const { lang, t } = useLanguage();
+  const { t } = useLanguage();
   return (
     <>
       <div className="max-w-[68ch] space-y-3 text-pretty">
         <p>{t.about.evalsNote}</p>
         {evals.some(({ kind }) => kind === 'rules') && <p>{t.about.rulesNote}</p>}
       </div>
-      <table className="mt-4 w-full table-fixed border-collapse text-sm split:w-auto split:table-auto">
-        <thead>
-          <tr className="border-b border-ink align-bottom">
-            <td className="w-[34%] split:w-auto" />
-            {evals.map((result) => (
-              <th
-                key={result.model}
-                scope="col"
-                className="py-2 ps-2 text-end font-mono text-xs font-bold split:ps-12"
-              >
-                {result.kind === 'rules' ? t.about.rulesOnly : result.model}
-              </th>
+      <ResultsTable results={evals} />
+    </>
+  );
+}
+
+/** Models are columns. On a phone the name of a measure stands above its row, so that four of them fit. */
+function ResultsTable({ results }: { results: readonly EvalSummary[] }) {
+  const { lang, t } = useLanguage();
+  const row = 'flex flex-wrap gap-x-3 py-2 align-baseline split:table-row';
+  const cell = 'flex-1 text-start font-mono text-xs split:py-2 split:ps-10 split:text-end';
+  return (
+    <table className="mt-4 block border-collapse text-sm split:table">
+      <thead className="block split:table-header-group">
+        <tr className={`${row} border-b border-ink`}>
+          <td className="hidden split:table-cell" />
+          {results.map(({ kind, model }) => (
+            <th key={model} scope="col" className={`${cell} font-bold`}>
+              {kind === 'rules'
+                ? t.about.rulesOnly
+                : model.replace(/(\d)-(?=\d)/g, `$1${NON_BREAKING_HYPHEN}`)}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody className="block split:table-row-group">
+        {MEASURES.map(({ name, value }) => (
+          <tr key={name} className={`${row} border-b border-line`}>
+            <th scope="row" className="basis-full text-start font-normal split:py-2">
+              {t.about.metric[name]}
+            </th>
+            {results.map((result) => (
+              <td key={result.model} className={`${cell} split:text-[0.8125rem]`}>
+                {value(result, t, formatDate(result.ranAt, lang))}
+              </td>
             ))}
           </tr>
-        </thead>
-        <tbody>
-          {MEASURES.map(({ name, value }) => (
-            <tr key={name} className="border-b border-line align-baseline">
-              <th scope="row" className="py-2 text-start font-normal">
-                {t.about.metric[name]}
-              </th>
-              {evals.map((result) => (
-                <td
-                  key={result.model}
-                  className="py-2 ps-2 text-end font-mono text-xs split:ps-12 split:text-[0.8125rem]"
-                >
-                  {value(result, t, formatDate(result.ranAt, lang))}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </>
+        ))}
+      </tbody>
+    </table>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { formatMoney } from '../../../shared/money.ts';
 import type { Lang, Proposal, Verdict } from '../../../shared/types.ts';
 import { useLanguage } from '../i18n/language.tsx';
@@ -18,35 +18,35 @@ interface FixProps {
   proposal: Proposal | null;
   lang: Lang;
   decision: Decision | null;
+  suggestion: ReactNode;
   animation: string;
   actions: ReceiptActions;
 }
 
-export function Fix({ verdict, proposal, lang, decision, animation, actions }: FixProps) {
+export function Fix({ verdict, proposal, lang, decision, suggestion, animation, actions }: FixProps) {
   const { t } = useLanguage();
-  const current = decision?.proposal ?? proposal;
   return (
     <div
       id={FIX_ID}
       tabIndex={-1}
       className={`mt-4 scroll-mt-20 border-t border-dashed border-lane pt-3 ${animation}`}
     >
-      <p className="font-bold uppercase">{current ? t.fix.title : t.fix.noChange}</p>
+      <p className="font-bold uppercase">{proposal ? t.fix.title : t.fix.noChange}</p>
       <h4 className="text-[0.9375rem] leading-snug font-extrabold">{t.fix.kind[verdict.fix.kind]}</h4>
       <p lang={lang} className="mt-1.5">
         {keepTogether(verdict.fix.reason)}
       </p>
-      {current && (
+      {proposal && (
         <>
           <div className="mt-3">
-            <Leader label={t.fix.payment} value={current.paymentId} />
-            <Leader label={t.fix.amount} value={formatMoney(current.amount)} />
+            <Leader label={t.fix.payment} value={proposal.paymentId} />
+            <Leader label={t.fix.amount} value={formatMoney(proposal.amount)} />
           </div>
-          <p className="mt-1.5">{t.fix.effect[current.kind]}</p>
-          {current.state === 'waiting' ? (
-            <Buttons result={current.result} decision={decision} actions={actions} />
+          <p className="mt-1.5">{t.fix.effect[proposal.kind]}</p>
+          {proposal.state === 'waiting' ? (
+            <Buttons result={proposal.result} decision={decision} actions={actions} />
           ) : (
-            <Outcome proposal={current} isFresh={decision?.fresh ?? false} />
+            <Outcome proposal={proposal} suggestion={suggestion} isFresh={decision?.fresh ?? false} />
           )}
         </>
       )}
@@ -113,8 +113,14 @@ function Buttons({ result, decision, actions }: ButtonsProps) {
   );
 }
 
+interface OutcomeProps {
+  proposal: Proposal;
+  suggestion: ReactNode;
+  isFresh: boolean;
+}
+
 /** Takes the focus from the button that has just disappeared. */
-function Outcome({ proposal, isFresh }: { proposal: Proposal; isFresh: boolean }) {
+function Outcome({ proposal, suggestion, isFresh }: OutcomeProps) {
   const { lang, say, t } = useLanguage();
   const element = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -150,6 +156,7 @@ function Outcome({ proposal, isFresh }: { proposal: Proposal; isFresh: boolean }
       {proposal.state === 'blocked' && (
         <Notice title={t.fix.blocked}>{proposal.result ? say(proposal.result) : t.fix.notChanged}</Notice>
       )}
+      {suggestion && <div className="mt-3 font-sans text-sm">{suggestion}</div>}
     </div>
   );
 }

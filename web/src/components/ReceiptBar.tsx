@@ -60,7 +60,7 @@ interface StatusProps {
   isLost: boolean;
 }
 
-/** Everybody sees where the agent is now. A screen reader gets the result of every step instead. */
+/** The steps themselves are on the paper. A screen reader gets the result of every step here. */
 function Status({ printed, isStarting, isLost }: StatusProps) {
   const { say, t } = useLanguage();
   const steps = printed?.blocks.filter((block) => block.type === 'step') ?? [];
@@ -75,9 +75,7 @@ function Status({ printed, isStarting, isLost }: StatusProps) {
   } else if (printed?.failure) {
     status = t.receipt.stopped;
     spoken = say(printed.failure.message);
-  } else if (step) {
-    status = printed?.queued ? t.receipt.step(step.n, t.tool[step.tool]) : t.receipt.thinking;
-  }
+  } else if (step) status = t.receipt.working;
   return (
     <>
       <p className="text-sm leading-snug text-muted">{status}</p>

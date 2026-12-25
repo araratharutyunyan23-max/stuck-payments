@@ -8,11 +8,12 @@ const LANGUAGES: { lang: Lang; name: string }[] = [
 ];
 
 interface HeaderProps {
+  repoUrl: string | null;
   asksBeforeReset: boolean;
   onStartOver: () => void;
 }
 
-export function Header({ asksBeforeReset, onStartOver }: HeaderProps) {
+export function Header({ repoUrl, asksBeforeReset, onStartOver }: HeaderProps) {
   const { t } = useLanguage();
   return (
     <header className="flex flex-col gap-x-8 gap-y-3 px-4 pt-3 pb-5 split:flex-row-reverse split:items-start split:justify-between split:px-6 split:pt-5 split:pb-5">
@@ -26,6 +27,19 @@ export function Header({ asksBeforeReset, onStartOver }: HeaderProps) {
         </h1>
         <p className="mt-2 text-[0.9375rem] leading-snug text-balance text-muted split:text-[1.0625rem]">
           {t.lead}
+        </p>
+        <p className="mt-1.5 flex flex-wrap gap-x-4 text-sm text-muted">
+          <span>{t.isDemo}</span>
+          <span className="flex gap-x-4">
+            <a href="#how" className="link min-h-6">
+              {t.about.howTitle}
+            </a>
+            {repoUrl && (
+              <a href={repoUrl} className="link min-h-6">
+                {t.about.code}
+              </a>
+            )}
+          </span>
         </p>
       </div>
     </header>

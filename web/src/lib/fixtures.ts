@@ -15,14 +15,22 @@ const same = (text: string) => ({ en: text, ru: text });
 export function fact(ref: string, time: string, changes: Partial<TimelineEntry> = {}): TimelineEntry {
   const at = time.includes('T') ? time : `2026-12-23T${time}Z`;
   return {
-    ...{ ref, at, lane: 'shop', kind: 'payment', title: same(ref), tone: 'neutral', paymentId: 'p_1' },
+    ref,
+    at,
+    lane: 'shop',
+    kind: 'payment',
+    title: same(ref),
+    tone: 'neutral',
+    paymentId: 'p_1',
     ...changes,
   };
 }
 
 export const delivery = (ref: string, time: string, httpStatus: number | null) =>
   fact(ref, time, {
-    ...{ lane: 'gateway', kind: 'delivery_attempt', httpStatus },
+    lane: 'gateway',
+    kind: 'delivery_attempt',
+    httpStatus,
     tone: httpStatus === 200 ? 'good' : 'bad',
   });
 

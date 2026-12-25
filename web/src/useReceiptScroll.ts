@@ -5,7 +5,7 @@ import type { PrintedReceipt } from './lib/run.ts';
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
 const MARGIN = 12;
 
-interface ReceiptScroll {
+export interface ReceiptScroll {
   section: RefObject<HTMLElement | null>;
   pane: RefObject<HTMLDivElement | null>;
   /** Keep the last printed line in view until the visitor scrolls by hand. */

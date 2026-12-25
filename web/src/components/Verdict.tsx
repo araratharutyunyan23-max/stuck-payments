@@ -1,4 +1,10 @@
-import type { TicketDetails, TimelineEntry, VerdictEvent } from '../../../shared/types.ts';
+import type { ReactNode } from 'react';
+import type {
+  Proposal,
+  TicketDetails,
+  TimelineEntry,
+  Verdict as VerdictData,
+} from '../../../shared/types.ts';
 import { useLanguage } from '../i18n/language.tsx';
 import type { Decision } from '../lib/demo.ts';
 import { formatTime, keepTogether } from '../lib/format.ts';
@@ -9,18 +15,21 @@ import type { ReceiptActions } from './Receipt.tsx';
 import { Reply } from './Reply.tsx';
 
 interface VerdictProps {
-  event: VerdictEvent;
+  verdict: VerdictData;
   parts: readonly VerdictPart[];
   run: Run;
   ticket: TicketDetails;
   facts: readonly TimelineEntry[];
+  proposal: Proposal | null;
   decision: Decision | null;
+  /** What to look at next, once there is nothing left to decide. */
+  suggestion: ReactNode;
   actions: ReceiptActions;
 }
 
-export function Verdict({ event, parts, run, ticket, facts, decision, actions }: VerdictProps) {
+export function Verdict(props: VerdictProps) {
+  const { verdict, parts, run, ticket, facts, proposal, decision, suggestion, actions } = props;
   const { lang, t } = useLanguage();
-  const { verdict, proposal } = event;
   const animation = run.instant ? '' : 'print-line';
 
   return (
@@ -69,11 +78,14 @@ export function Verdict({ event, parts, run, ticket, facts, decision, actions }:
           proposal={proposal}
           lang={run.lang}
           decision={decision}
+          suggestion={suggestion}
           animation={animation}
           actions={actions}
         />
       )}
-      {parts.includes('reply') && <Reply text={verdict.reply} lang={ticket.lang} animation={animation} />}
+      {parts.includes('reply') && (
+        <Reply text={verdict.reply} lang={ticket.lang} fix={proposal?.state ?? null} animation={animation} />
+      )}
     </div>
   );
 }
@@ -81,7 +93,7 @@ export function Verdict({ event, parts, run, ticket, facts, decision, actions }:
 export const evidenceId = (ref: string) => `evidence-${ref}`;
 
 interface EvidenceProps {
-  items: VerdictEvent['verdict']['evidence'];
+  items: VerdictData['evidence'];
   lang: Run['lang'];
   facts: readonly TimelineEntry[];
   onShowFact: (fact: TimelineEntry) => void;

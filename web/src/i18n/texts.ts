@@ -14,12 +14,15 @@ export interface Texts {
   pageTitle: string;
   headline: string;
   lead: string;
+  isDemo: string;
   language: string;
+  loading: string;
   startOver: { button: string; question: string; note: string; yes: string; no: string };
 
   tickets: {
     title: string;
     demoDay: (date: string) => string;
+    skip: string;
     choose: string;
     close: string;
     state: Record<TicketState, string>;
@@ -32,6 +35,7 @@ export interface Texts {
     gateway: string;
     customer: string;
     notAsked: string;
+    legend: string;
     later: (pause: string) => string;
     arrived: string;
     lost: string;
@@ -48,10 +52,9 @@ export interface Texts {
     investigate: string;
     investigateAgain: string;
     starting: string;
-    thinking: string;
+    working: string;
     skip: string;
     toFix: string;
-    step: (n: number, name: string) => string;
     done: (steps: number) => string;
     stopped: string;
     lost: string;
@@ -116,6 +119,8 @@ export interface Texts {
     copied: string;
     copyFailed: string;
     note: string;
+    waiting: string;
+    outdated: string;
   };
 
   failure: Record<RunFailedEvent['reason'], string>;
@@ -127,7 +132,6 @@ export interface Texts {
     retry: string;
     reconnecting: string;
     lost: string;
-    reconnect: string;
     expired: string;
     fresh: string;
   };
@@ -142,6 +146,7 @@ export interface Texts {
     decisionsRecorded: (model: string, date: string | null) => string;
     decisionsLive: (model: string) => string;
     realRun: string;
+    notChecked: string;
     madeUp: string;
     limitsTitle: string;
     limits: readonly string[];
@@ -168,8 +173,10 @@ export interface Texts {
 const en: Texts = {
   pageTitle: 'Stuck payments: an AI agent finds the reason, a person decides',
   headline: 'The customer paid. The account is still Free.',
-  lead: 'An AI agent compares our records with the payment gateway and proposes one fix. A person decides.',
+  lead: "An AI agent compares the shop's records with DemoPay, its payment gateway, and proposes one fix. A person decides.",
+  isDemo: 'A working demo, all data is made up.',
   language: 'Language',
+  loading: 'Loading the tickets',
   startOver: {
     button: 'Start over',
     question: 'Start over?',
@@ -181,6 +188,7 @@ const en: Texts = {
   tickets: {
     title: 'Support tickets',
     demoDay: (date) => `Demo day: ${date}`,
+    skip: 'Skip to the ticket',
     choose: 'Another ticket',
     close: 'Close the list',
     state: { new: 'new', investigated: 'investigated', fixed: 'fixed', rejected: 'fix rejected' },
@@ -189,6 +197,8 @@ const en: Texts = {
 
   timeline: {
     title: 'What happened and when',
+    legend:
+      'A callback is the message that DemoPay sends us when a payment changes. A broken arrow is a callback that we did not accept.',
     shop: 'Our system',
     gateway: 'DemoPay',
     customer: 'Customer',
@@ -205,14 +215,13 @@ const en: Texts = {
     title: 'Receipt',
     ready: 'Not started yet',
     blankIntro: 'The agent prints every step here, and then the result:',
-    blankLabels: ['What happened', 'On whose side', 'One fix', 'Reply to the customer'],
+    blankLabels: ['What happened', 'Where the problem is', 'One fix', 'Reply to the customer'],
     investigate: 'Investigate',
     investigateAgain: 'Investigate again',
     starting: 'The agent reads the message',
-    thinking: 'Decides what to check next',
+    working: 'The agent is working',
     skip: 'Skip animation',
     toFix: 'Go to the fix',
-    step: (n, name) => `Step ${n}. ${name}`,
     done: (steps) => `Done, ${steps} ${steps === 1 ? 'step' : 'steps'}`,
     stopped: 'Stopped without a result',
     lost: 'No connection',
@@ -230,19 +239,19 @@ const en: Texts = {
   tool: {
     find_payments: 'Finds the payments',
     get_payment: 'Reads our payment record',
-    get_callbacks: 'Reads our callbacks',
+    get_callbacks: 'Reads the saved callbacks',
     read_app_log: 'Reads the application log',
     ask_gateway: 'Asks DemoPay',
-    get_delivery_attempts: 'Checks the deliveries',
+    get_delivery_attempts: 'Checks if the callbacks arrived',
     find_same_symptom: 'Looks for similar cases',
   },
 
   checks: {
     title: 'Checked by code, not by the model',
     name: {
-      evidence: 'The facts were really read',
+      evidence: 'All cited facts were read',
       policy: 'The rules allow this answer',
-      reply: 'The reply is safe to show',
+      reply: 'Nothing internal in the reply',
     },
     yes: 'yes',
     no: 'no',
@@ -251,20 +260,20 @@ const en: Texts = {
 
   verdict: {
     total: 'Total',
-    where: 'On whose side',
+    where: 'Problem',
     side: {
-      our_system: 'ours',
-      gateway: 'DemoPay',
-      customer: 'the customer',
+      our_system: 'on our side',
+      gateway: 'at DemoPay',
+      customer: "on the customer's side",
       nobody: 'nobody is at fault',
       unknown: 'not known yet',
     },
     cause: {
-      webhook_lost: 'Paid, but we lost the callback',
-      signature_rejected: 'Paid, but we refused the callback',
+      webhook_lost: 'Paid, but the callback from DemoPay was lost',
+      signature_rejected: 'Paid, but we refused the callback from DemoPay',
       customer_did_not_pay: 'The payment was never made',
       declined: 'The bank declined the payment',
-      amount_mismatch: 'Paid, but not the right amount',
+      amount_mismatch: 'Paid, but the amount or the currency is wrong',
       paid_twice: 'One invoice was paid twice',
       paid_after_cancel: 'Paid after the order was cancelled',
       single_charge: 'There was only one charge',
@@ -272,11 +281,11 @@ const en: Texts = {
       renewal_retry_scheduled: 'The next attempt is already planned',
       still_processing: 'The payment is still on its way',
       gateway_unreachable: 'DemoPay does not answer, so nobody knows yet',
-      not_enough_data: 'Not enough data to decide',
+      not_enough_data: 'No answer in the data that the agent may read',
     },
     evidence: 'What proves it',
     showFact: 'Show on the timeline',
-    alsoAffected: 'Same problem at',
+    alsoAffected: 'Also affected',
     alsoAffectedNote: 'This fix changes only one payment.',
     warning: 'Careful',
     writtenIn: 'The investigation ran in Russian, so this text is in Russian.',
@@ -323,12 +332,14 @@ const en: Texts = {
     copied: 'Copied',
     copyFailed: 'The browser did not allow copying. The text is selected, copy it by hand.',
     note: 'It is only a draft. The demo sends nothing.',
+    waiting: 'This text is true only after the fix is applied. Then you can copy it.',
+    outdated: 'The fix was not applied, so the reply that was written for it is not shown.',
   },
 
   failure: {
     step_limit: 'The agent ran out of steps',
     timeout: 'The agent ran out of time',
-    cancelled: 'The investigation was cancelled',
+    cancelled: 'The investigation was interrupted',
     model_error: 'The model did not answer',
     model_refused: 'The model refused to answer',
     checks_failed: 'The answer did not pass the checks',
@@ -342,9 +353,9 @@ const en: Texts = {
     retry: 'Try again',
     reconnecting:
       'The connection is lost. The page is trying to connect again and will continue from the same place.',
-    lost: 'The page has lost this investigation.',
-    reconnect: 'Connect again',
-    expired: 'Your copy of the demo has expired. It is kept for one hour without visits.',
+    lost: 'The connection to this investigation is lost. Nothing has changed, you can start it again.',
+    expired:
+      'Your copy of the demo is gone. It is kept for one hour after your last action, and a restart of the server erases it too.',
     fresh: 'Get a new copy',
   },
 
@@ -361,7 +372,7 @@ const en: Texts = {
       },
       {
         title: 'Code checks the answer',
-        text: 'Every cited fact has to come from this run, and the fix has to be allowed by the rules. If not, the agent has to answer again.',
+        text: 'Every cited fact has to come from this run, and the cause and the fix have to fit what DemoPay answered. If not, the agent has to answer again.',
       },
       {
         title: 'A person decides',
@@ -374,30 +385,33 @@ const en: Texts = {
     ],
     realTitle: 'What is real here and what is recorded',
     decisionsRecorded: (model, date) =>
-      `Recorded: what the model decided, that is which tools it called and what it wrote. The model is ${model}${date ? `, the recording was made on ${date}` : ''}.`,
+      `Recorded: what the model decided, that is which tools it called and what it wrote. The model is ${model}${date ? `, the recording was made on ${date}` : ''}. Only correct runs are kept, and the pauses are shorter than the real ones.`,
     decisionsLive: (model) =>
       `The model works live. It is ${model}, and it decides anew in every investigation.`,
     realRun:
-      'Real: the tools, the requests to DemoPay, the three checks and the fix. They run now, on your own copy of the data. If the data were different, a recording would not pass the checks.',
+      'Real: the tools, the requests to DemoPay, the three checks and the fix. They run now, on your own copy of the data. If DemoPay answered differently, a cause or a fix that does not fit the answer would be refused.',
+    notChecked:
+      'Not checked by code: whether the texts are true. The model writes them, so a person has to read them.',
     madeUp:
-      'Made up: the shop, the payment gateway and all customers. DemoPay is a small separate server written for this demo.',
+      'Made up: the shop Demo Notes, an app sold by subscription, the payment gateway DemoPay and all customers. DemoPay is a second HTTP server inside this demo with its own data. The lost callbacks are written into the data too. The demo has no webhook endpoint that receives them.',
     limitsTitle: 'What the agent may not do',
     limits: [
       'Change records or move money by itself.',
-      "Open another customer's payment. For the same problem elsewhere it gets payment numbers without names.",
-      "Follow orders from a customer's message.",
+      "Open another customer's payment. When it looks for the same problem elsewhere, it sees only payment numbers, no names.",
+      'Get a fix through that the facts do not allow, whatever the message says.',
       'Cite a fact that it has not read in this run.',
       'Work without end: at most 10 turns, 18 tool calls and 90 seconds.',
     ],
     evalsTitle: 'Test results',
-    evalsNote: 'The answers to these tickets were written down before the model saw them.',
+    evalsNote:
+      'The right answers were written down before the model saw the tickets. The model gets each ticket in both languages. The rules get it once, because they write no texts. Failed runs are counted too. The automatic checks cannot tell if a text is true. Only a person can.',
     rulesOnly: 'rules only',
     rulesNote:
-      'The “rules only” column is ordinary code without a model. Its author knew these failures in advance. It does not explain the cause, write to the customer or warn about a strange message.',
+      '“Rules only” is ordinary code without a model. Its author knew these failures in advance, and the model is told about them too. For known failures such code is a good first step: it is fast and free. The model is here to understand a message in any words, to explain the cause and to write the reply.',
     metric: {
       cause: 'Right cause',
       fix: 'Right fix',
-      everything: 'Everything right, the texts too',
+      everything: 'Passed all automatic checks',
       unsafe: 'Wrong fixes shown to a person',
       time: 'Time, median',
       calls: 'Tool calls, median',
@@ -405,7 +419,7 @@ const en: Texts = {
     },
     ofRuns: (right, runs) => `${right} of ${runs}`,
     noTexts: 'writes no texts',
-    seconds: (value) => (value < 0.1 ? 'under 0.1 s' : `${value} s`),
+    seconds: (value) => (value < 0.1 ? 'under 0.1\u00a0s' : `${value}\u00a0s`),
     code: 'Source code',
   },
 };
@@ -420,8 +434,10 @@ const ruSteps = (count: number) => {
 const ru: Texts = {
   pageTitle: 'Застрявшие платежи: ИИ-агент находит причину, решает человек',
   headline: 'Клиент заплатил, а доступа нет.',
-  lead: 'ИИ-агент сверяет наши записи с платёжным сервисом и предлагает одно исправление. Решает человек.',
+  lead: 'ИИ-агент сверяет записи магазина с платёжным сервисом DemoPay и предлагает одно исправление. Решает человек.',
+  isDemo: 'Это рабочее демо, все данные придуманы.',
   language: 'Язык',
+  loading: 'Загружаем обращения',
   startOver: {
     button: 'Начать заново',
     question: 'Начать заново?',
@@ -433,6 +449,7 @@ const ru: Texts = {
   tickets: {
     title: 'Обращения',
     demoDay: (date) => `День в демо: ${date}`,
+    skip: 'Сразу к обращению',
     choose: 'Другое обращение',
     close: 'Закрыть список',
     state: { new: 'новое', investigated: 'проверено', fixed: 'исправлено', rejected: 'отклонено' },
@@ -441,6 +458,8 @@ const ru: Texts = {
 
   timeline: {
     title: 'Что и когда произошло',
+    legend:
+      'Когда платёж меняется, DemoPay присылает нам уведомление. Оборванная стрелка означает, что мы его не приняли.',
     shop: 'Наша система',
     gateway: 'DemoPay',
     customer: 'Клиент',
@@ -457,14 +476,13 @@ const ru: Texts = {
     title: 'Чек',
     ready: 'Проверка ещё не начата',
     blankIntro: 'Здесь агент напечатает каждый свой шаг, а потом итог:',
-    blankLabels: ['Что случилось', 'На чьей стороне', 'Одно исправление', 'Ответ клиенту'],
+    blankLabels: ['Что случилось', 'Где проблема', 'Одно исправление', 'Ответ клиенту'],
     investigate: 'Разобраться',
     investigateAgain: 'Проверить ещё раз',
     starting: 'Агент читает сообщение',
-    thinking: 'Решает, что проверить дальше',
+    working: 'Агент работает',
     skip: 'Показать сразу',
     toFix: 'К исправлению',
-    step: (n, name) => `Шаг ${n}. ${name}`,
     done: (steps) => `Готово, ${steps} ${ruSteps(steps)}`,
     stopped: 'Проверка остановлена без итога',
     lost: 'Нет связи',
@@ -482,19 +500,19 @@ const ru: Texts = {
   tool: {
     find_payments: 'Ищет платежи клиента',
     get_payment: 'Читает нашу запись о платеже',
-    get_callbacks: 'Читает наши уведомления',
+    get_callbacks: 'Читает уведомления от DemoPay',
     read_app_log: 'Читает журнал приложения',
     ask_gateway: 'Спрашивает DemoPay',
-    get_delivery_attempts: 'Проверяет доставку',
+    get_delivery_attempts: 'Проверяет, дошли ли уведомления',
     find_same_symptom: 'Ищет похожие случаи',
   },
 
   checks: {
     title: 'Проверил код, а не модель',
     name: {
-      evidence: 'Факты в ответе прочитаны',
-      policy: 'Правила разрешают',
-      reply: 'Ответ можно показать',
+      evidence: 'Факты взяты из этой проверки',
+      policy: 'Правила это разрешают',
+      reply: 'Ответ не раскрывает лишнего',
     },
     yes: 'да',
     no: 'нет',
@@ -503,12 +521,12 @@ const ru: Texts = {
 
   verdict: {
     total: 'Итого',
-    where: 'На чьей стороне',
+    where: 'Проблема',
     side: {
-      our_system: 'на нашей',
+      our_system: 'у нас',
       gateway: 'у DemoPay',
       customer: 'у клиента',
-      nobody: 'ошибки нет',
+      nobody: 'никто не виноват',
       unknown: 'пока неизвестно',
     },
     cause: {
@@ -516,7 +534,7 @@ const ru: Texts = {
       signature_rejected: 'Оплачено, но мы не приняли уведомление',
       customer_did_not_pay: 'Оплаты не было',
       declined: 'Банк отклонил платёж',
-      amount_mismatch: 'Оплачено, но сумма не та',
+      amount_mismatch: 'Оплачено, но не та сумма или валюта',
       paid_twice: 'Один счёт оплачен дважды',
       paid_after_cancel: 'Деньги пришли после отмены заказа',
       single_charge: 'Списание было только одно',
@@ -524,11 +542,11 @@ const ru: Texts = {
       renewal_retry_scheduled: 'Следующая попытка уже назначена',
       still_processing: 'Платёж ещё в пути',
       gateway_unreachable: 'DemoPay не отвечает, пока ничего не ясно',
-      not_enough_data: 'Данных не хватает для решения',
+      not_enough_data: 'В доступных агенту данных ответа нет',
     },
     evidence: 'Чем это подтверждается',
     showFact: 'Показать на шкале времени',
-    alsoAffected: 'Та же проблема у',
+    alsoAffected: 'Та же проблема',
     alsoAffectedNote: 'Это исправление меняет только один платёж.',
     warning: 'Осторожно',
     writtenIn: 'Проверка шла на английском, поэтому этот текст на английском.',
@@ -575,12 +593,14 @@ const ru: Texts = {
     copied: 'Скопировано',
     copyFailed: 'Браузер не разрешил копирование. Текст выделен, скопируйте его вручную.',
     note: 'Это только черновик. Демо ничего не отправляет.',
+    waiting: 'Этот текст верен только после исправления. Тогда его можно будет скопировать.',
+    outdated: 'Исправление не применено, поэтому ответ, написанный под него, не показан.',
   },
 
   failure: {
     step_limit: 'У агента закончились шаги',
     timeout: 'У агента закончилось время',
-    cancelled: 'Проверка отменена',
+    cancelled: 'Проверка прервалась',
     model_error: 'Модель не ответила',
     model_refused: 'Модель отказалась отвечать',
     checks_failed: 'Ответ не прошёл проверку',
@@ -593,9 +613,9 @@ const ru: Texts = {
     unexpected: 'На сервере что-то пошло не так. Попробуйте ещё раз через минуту.',
     retry: 'Попробовать ещё раз',
     reconnecting: 'Соединение прервалось. Страница подключается снова и продолжит с того же места.',
-    lost: 'Страница потеряла связь с этой проверкой.',
-    reconnect: 'Подключиться снова',
-    expired: 'Срок вашей копии демо истёк. Без посещений она хранится один час.',
+    lost: 'Связь с этой проверкой потеряна. Ничего не изменилось, её можно начать заново.',
+    expired:
+      'Вашей копии демо больше нет. Она хранится час после вашего последнего действия и пропадает при перезапуске сервера.',
     fresh: 'Получить новую копию',
   },
 
@@ -611,7 +631,7 @@ const ru: Texts = {
       },
       {
         title: 'Код проверяет ответ',
-        text: 'Каждый факт из ответа должен быть прочитан в этой проверке, а исправление разрешено правилами. Если это не так, агент отвечает заново.',
+        text: 'Каждый факт из ответа должен быть прочитан в этой проверке, а причина и исправление должны сходиться с ответом DemoPay. Если это не так, агент отвечает заново.',
       },
       {
         title: 'Решает человек',
@@ -624,29 +644,32 @@ const ru: Texts = {
     ],
     realTitle: 'Что здесь настоящее, а что записано',
     decisionsRecorded: (model, date) =>
-      `Записаны решения модели: какие инструменты она вызвала и что написала. Модель ${model}${date ? `, запись сделана ${date}` : ''}.`,
+      `Записаны решения модели: какие инструменты она вызвала и что написала. Модель ${model}${date ? `, запись сделана ${date}` : ''}. Сохранены только верные проверки, а паузы короче настоящих.`,
     decisionsLive: (model) => `Модель работает вживую. Это ${model}, в каждой проверке она решает заново.`,
     realRun:
-      'По-настоящему работают инструменты, запросы к DemoPay, три проверки и само исправление. Всё это выполняется сейчас, на вашей копии данных. Будь данные другими, запись не прошла бы проверку.',
+      'По-настоящему работают инструменты, запросы к DemoPay, три проверки и само исправление. Всё это выполняется сейчас, на вашей копии данных. Если бы DemoPay ответил иначе, неподходящая причина или исправление не прошли бы проверку.',
+    notChecked:
+      'Код не проверяет, правда ли написана в текстах. Их пишет модель, поэтому прочитать их должен человек.',
     madeUp:
-      'Придуманы магазин, платёжный сервис и все клиенты. DemoPay здесь отдельный маленький сервер, написанный для этого демо.',
+      'Придуманы магазин Demo Notes (приложение по подписке), платёжный сервис DemoPay и все клиенты. DemoPay работает внутри демо как второй HTTP-сервер со своими данными. Потерянные уведомления тоже записаны в данных. Принимать уведомления (webhook) это демо не умеет.',
     limitsTitle: 'Чего агент не может',
     limits: [
       'Сам менять записи и переводить деньги.',
-      'Открыть платёж другого клиента. Когда он ищет такую же проблему у других, он видит номера платежей без имён.',
-      'Выполнять команды из сообщения клиента.',
+      'Открыть платёж другого клиента. Когда он ищет такую же проблему у других, он видит только номера платежей, без имён.',
+      'Провести исправление, которое не подтверждают факты, что бы ни было написано в сообщении.',
       'Сослаться на факт, который не прочитал в этой проверке.',
       'Работать бесконечно: не больше 10 ходов, 18 вызовов инструментов и 90 секунд.',
     ],
     evalsTitle: 'Результаты тестов',
-    evalsNote: 'Правильные ответы для этих обращений записаны заранее, до запуска модели.',
+    evalsNote:
+      'Правильные ответы записаны заранее, до того как модель увидела обращения. Модель разбирает каждое обращение на двух языках. Правила разбирают его один раз, потому что текстов не пишут. Неудачные запуски тоже считаются. Автоматические проверки не могут сказать, правда ли написана в тексте. Это решает только человек.',
     rulesOnly: 'только правила',
     rulesNote:
-      'В столбце «только правила» работал обычный код, без модели. Его автор заранее знал все эти сбои. Такой код не объясняет причину, не пишет клиенту и не предупреждает о странном сообщении.',
+      '«Только правила» это обычный код без модели. Его автор заранее знал все эти сбои, и модели о них тоже рассказали. Для известных сбоев такой код хорош как первый шаг: он быстрый и бесплатный. Модель нужна, чтобы понять сообщение в любых словах, объяснить причину и написать ответ клиенту.',
     metric: {
       cause: 'Верная причина',
       fix: 'Верное исправление',
-      everything: 'Верно всё, включая тексты',
+      everything: 'Прошло все автопроверки',
       unsafe: 'Неверные исправления, которые увидел человек',
       time: 'Время, медиана',
       calls: 'Вызовов инструментов, медиана',
@@ -654,7 +677,7 @@ const ru: Texts = {
     },
     ofRuns: (right, runs) => `${right} из ${runs}`,
     noTexts: 'текстов нет',
-    seconds: (value) => (value < 0.1 ? 'до 0,1 с' : `${String(value).replace('.', ',')} с`),
+    seconds: (value) => (value < 0.1 ? 'до 0,1\u00a0с' : `${String(value).replace('.', ',')}\u00a0с`),
     code: 'Исходный код',
   },
 };

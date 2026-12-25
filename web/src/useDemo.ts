@@ -9,7 +9,6 @@ export interface DemoActions {
   load(): Promise<void>;
   select(ticketId: string): void;
   investigate(ticketId: string, lang: Lang): Promise<void>;
-  reconnect(run: ActiveRun): void;
   skip(ticketId: string): void;
   confirm(proposal: Proposal): Promise<void>;
   reject(proposal: Proposal): Promise<void>;
@@ -82,7 +81,6 @@ export function useDemo(): [DemoState, DemoActions] {
     return {
       load,
       select(ticketId) {
-        history.replaceState(null, '', `#${ticketId}`);
         dispatch({ type: 'selected', ticketId });
       },
       async investigate(ticketId, lang) {
@@ -94,14 +92,6 @@ export function useDemo(): [DemoState, DemoActions] {
         } catch (error) {
           dispatch({ type: 'startFailed', problem: toProblem(error) });
         }
-      },
-      reconnect(run) {
-        dispatch({
-          type: 'run',
-          ticketId: run.ticketId,
-          action: { type: 'connection', connection: 'reconnecting' },
-        });
-        follow(run);
       },
       skip(ticketId) {
         dispatch({ type: 'run', ticketId, action: { type: 'skipped' } });
@@ -126,9 +116,21 @@ export function useDemo(): [DemoState, DemoActions] {
     return () => stopFollowing.current();
   }, [actions]);
 
-  const { ticketId, loadProblem } = state;
-  const needsTicket =
-    state.tickets.length > 0 && !loadProblem && ticketId !== null && !state.details[ticketId];
+  const { ticketId, tickets, loadProblem } = state;
+  /** Every opened ticket is a step in the history of the browser, so Back returns to the one before. */
+  useEffect(() => {
+    const address = location.hash.slice(1);
+    if (ticketId === null || ticketId === address) return;
+    const leavesTicket = tickets.some(({ id }) => id === address);
+    history[leavesTicket ? 'pushState' : 'replaceState'](null, '', `#${ticketId}`);
+  }, [ticketId, tickets]);
+  useEffect(() => {
+    const readAddress = () => dispatch({ type: 'selected', ticketId: location.hash.slice(1) });
+    addEventListener('popstate', readAddress);
+    return () => removeEventListener('popstate', readAddress);
+  }, []);
+
+  const needsTicket = tickets.length > 0 && !loadProblem && ticketId !== null && !state.details[ticketId];
   useEffect(() => {
     if (!needsTicket || !ticketId) return;
     api.ticket(ticketId).then(

@@ -56,7 +56,10 @@ export function TicketList({ tickets, selectedId, demoNow, onSelect }: TicketLis
               className="block w-full cursor-pointer border-b border-line px-4 py-2.5 text-start hover:bg-panel/60 focus-visible:relative focus-visible:-outline-offset-2 aria-[current]:bg-panel split:px-6 desk:pe-4"
             >
               <span className="flex items-baseline justify-between gap-3">
-                <span className="min-w-0 font-semibold">{ticket.customerName}</span>
+                <span className="min-w-0">
+                  <span className="font-mono text-xs text-muted">{ticket.id}</span>{' '}
+                  <span className="font-semibold">{ticket.customerName}</span>
+                </span>
                 <TicketMark state={ticket.state} createdAt={ticket.createdAt} />
               </span>
               <span lang={ticket.lang} className="block text-sm leading-snug text-muted">

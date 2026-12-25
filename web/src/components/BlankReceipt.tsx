@@ -1,5 +1,8 @@
+import { useEffect, useRef } from 'react';
 import { useLanguage } from '../i18n/language.tsx';
 import type { Problem } from '../lib/api.ts';
+import { scrollBehavior } from '../lib/browser.ts';
+import { InvestigateButton } from './InvestigateButton.tsx';
 import { Leader } from './Leader.tsx';
 import { Notice, ProblemNotice } from './Notice.tsx';
 
@@ -15,21 +18,21 @@ interface BlankReceiptProps {
 export function BlankReceipt(props: BlankReceiptProps) {
   const { isStarting, busyWith, problem, onInvestigate, onOpenTicket, onRenew } = props;
   const { t } = useLanguage();
+  const element = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (problem) element.current?.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
+  }, [problem]);
+
   return (
-    <div className="space-y-4">
+    <div ref={element} className="space-y-4">
       {busyWith ? (
         <Notice isCalm action={t.receipt.openBusy} onAction={() => onOpenTicket(busyWith)}>
           {t.receipt.busy(busyWith)}
         </Notice>
       ) : (
-        <button
-          type="button"
-          className="button button-main w-full"
-          aria-disabled={isStarting}
-          onClick={onInvestigate}
-        >
-          {isStarting ? t.receipt.starting : t.receipt.investigate}
-        </button>
+        <div className="hidden split:block">
+          <InvestigateButton isStarting={isStarting} onPress={onInvestigate} />
+        </div>
       )}
       {problem && <ProblemNotice problem={problem} onRenew={onRenew} />}
       <div className="text-muted">

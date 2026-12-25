@@ -1,9 +1,9 @@
-import type { TicketDetails, TimelineEntry } from '../../../shared/types.ts';
+import type { Proposal, TicketDetails, TimelineEntry } from '../../../shared/types.ts';
 import { useLanguage } from '../i18n/language.tsx';
 import type { Problem } from '../lib/api.ts';
 import type { Decision } from '../lib/demo.ts';
 import type { PrintedReceipt, Run } from '../lib/run.ts';
-import { useReceiptScroll } from '../useReceiptScroll.ts';
+import type { ReceiptScroll } from '../useReceiptScroll.ts';
 import { BlankReceipt } from './BlankReceipt.tsx';
 import { TornEdge } from './marks.tsx';
 import { ProblemNotice } from './Notice.tsx';
@@ -12,7 +12,6 @@ import { ReceiptBar } from './ReceiptBar.tsx';
 
 export interface ReceiptActions {
   investigate(): void;
-  reconnect(): void;
   skip(): void;
   openTicket(ticketId: string): void;
   showFact(fact: TimelineEntry): void;
@@ -27,27 +26,26 @@ interface ReceiptProps {
   run: Run | null;
   printed: PrintedReceipt | null;
   facts: readonly TimelineEntry[];
+  scroll: ReceiptScroll;
   isStarting: boolean;
   startProblem: Problem | null;
   /** Another ticket, if the agent is working on it now. */
   busyWith: string | null;
   /** The ticket to look at after this one. */
   suggestedId: string | null;
+  /** The proposal in its present state. */
+  proposal: Proposal | null;
   decision: Decision | null;
   actions: ReceiptActions;
 }
 
 export function Receipt(props: ReceiptProps) {
-  const { ticket, run, printed, facts, isStarting, startProblem, busyWith, suggestedId, decision, actions } =
-    props;
-  const scroll = useReceiptScroll(printed);
+  const { ticket, run, printed, facts, scroll, proposal, decision, actions } = props;
+  const { isStarting, startProblem, busyWith, suggestedId } = props;
   const isOver = printed?.complete || run?.connection === 'lost';
-
-  const investigate = () => {
-    if (isStarting || busyWith) return;
-    scroll.follow();
-    actions.investigate();
-  };
+  const suggestion = printed?.complete && suggestedId && (
+    <Suggestion ticketId={suggestedId} onOpen={actions.openTicket} />
+  );
 
   return (
     <section
@@ -61,7 +59,7 @@ export function Receipt(props: ReceiptProps) {
           run={run}
           printed={printed}
           isStarting={isStarting}
-          proposal={decision?.proposal ?? printed?.verdict?.proposal ?? null}
+          proposal={proposal}
           onSkip={actions.skip}
         />
         <div className="printer-slot" />
@@ -74,7 +72,9 @@ export function Receipt(props: ReceiptProps) {
                   run={run}
                   printed={printed}
                   facts={facts}
+                  proposal={proposal}
                   decision={decision}
+                  suggestion={suggestion}
                   actions={actions}
                 />
               ) : (
@@ -82,7 +82,7 @@ export function Receipt(props: ReceiptProps) {
                   isStarting={isStarting}
                   busyWith={busyWith}
                   problem={startProblem}
-                  onInvestigate={investigate}
+                  onInvestigate={actions.investigate}
                   onOpenTicket={actions.openTicket}
                   onRenew={actions.renew}
                 />
@@ -93,11 +93,9 @@ export function Receipt(props: ReceiptProps) {
           {isOver && (
             <div className="px-2.5 py-2 text-sm">
               {startProblem && <ProblemNotice problem={startProblem} onRenew={actions.renew} />}
-              {printed?.complete && suggestedId && (
-                <Suggestion ticketId={suggestedId} onOpen={actions.openTicket} />
-              )}
+              {!proposal && suggestion}
               {ticket.state !== 'fixed' && !busyWith && (
-                <InvestigateAgain isStarting={isStarting} onPress={investigate} />
+                <InvestigateAgain isStarting={isStarting} onPress={actions.investigate} />
               )}
             </div>
           )}

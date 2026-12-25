@@ -52,8 +52,11 @@ const play = (state: DemoState, ...actions: DemoAction[]) => actions.reduce(demo
 
 const loaded = play(EMPTY_DEMO, { type: 'loaded', meta, tickets: [ticket('T-101'), ticket('T-102')] });
 const start = (ticketId: string): DemoAction => ({
-  ...{ type: 'runStarted', ticketId, runId: `run of ${ticketId}` },
-  ...{ lang: 'en', instant: false },
+  type: 'runStarted',
+  ticketId,
+  runId: `run of ${ticketId}`,
+  lang: 'en',
+  instant: false,
 });
 
 describe('choosing a ticket', () => {
@@ -64,6 +67,10 @@ describe('choosing a ticket', () => {
     expect(openedWith(null)).toBe('T-101');
     expect(openedWith('T-112')).toBe('T-112');
     expect(openedWith('<img>')).toBe('T-101');
+  });
+
+  it('ignores an address that is not a ticket', () => {
+    expect(play(loaded, { type: 'selected', ticketId: 'how' })).toBe(loaded);
   });
 
   it('does not keep printing for a ticket that nobody looks at', () => {
@@ -85,15 +92,15 @@ describe('runs', () => {
     expect(play(working, receive('T-101', 1, verdict)).activeId).toBeNull();
   });
 
-  it('does not wait for a run that is lost, until it is connected again', () => {
+  it('does not wait for a run that is lost', () => {
     const connection = (value: 'lost' | 'reconnecting'): DemoAction => ({
       type: 'run',
       ticketId: 'T-101',
       action: { type: 'connection', connection: value },
     });
-    const lost = play(loaded, start('T-101'), receive('T-101', 0, started), connection('lost'));
-    expect(lost.activeId).toBeNull();
-    expect(play(lost, connection('reconnecting')).activeId).toBe('T-101');
+    const working = play(loaded, start('T-101'), connection('reconnecting'));
+    expect(working.activeId).toBe('T-101');
+    expect(play(working, connection('lost')).activeId).toBeNull();
   });
 
   it('keeps the old result when a new run cannot start', () => {
@@ -118,7 +125,8 @@ describe('the state of a ticket in the list', () => {
   const events = [started, step(1, 1), verdict];
   const received = events.map(
     (event, index): DemoAction => ({
-      ...{ type: 'run', ticketId: 'T-101' },
+      type: 'run',
+      ticketId: 'T-101',
       action: { type: 'received', index, event },
     }),
   );

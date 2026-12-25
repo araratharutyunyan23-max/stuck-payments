@@ -198,6 +198,7 @@ export interface Proposal {
  * Errors: { error: { code: string; message: Localized } }
  */
 export interface EvalSummary {
+  set: 'known' | 'unseen'; // known: the tickets of the page. unseen: written later, only for the evals
   kind: 'model' | 'rules'; // rules: ordinary code without a model, for comparison
   model: string;
   ranAt: string;

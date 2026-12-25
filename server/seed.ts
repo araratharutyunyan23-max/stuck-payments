@@ -1,5 +1,6 @@
 // The demo data of section 7 of SPEC.md, our side. DemoPay's side is in server/gateway/data.ts.
 // Log refs follow from the order of the lines: after adding a line the recordings have to be made again.
+// The helpers are exported for evals/unseen, which puts more tickets into the same shop.
 
 import type { InvoiceRow, PaymentRow } from './contract.ts';
 import type { CallbackOutcome, CallbackRow, CustomerRow, LogRow, ShopData, TicketRow } from './db.ts';
@@ -233,20 +234,20 @@ interface Product {
   price: InvoiceRow['amount'];
 }
 
-interface Order {
+export interface Order {
   invoice: InvoiceRow;
   payments: PaymentRow[];
 }
 
 type PaymentDraft = Pick<PaymentRow, 'id' | 'createdAt'> & Partial<PaymentRow>;
 
-const PRO_MONTH: Product = { plan: 'Pro, monthly', price: usd(1200) };
-const PRO_YEAR: Product = { plan: 'Pro, yearly', price: usd(9600) };
-const PRO_YEAR_EUR: Product = { plan: 'Pro, yearly', price: eur(9000) };
+export const PRO_MONTH: Product = { plan: 'Pro, monthly', price: usd(1200) };
+export const PRO_YEAR: Product = { plan: 'Pro, yearly', price: usd(9600) };
+export const PRO_YEAR_EUR: Product = { plan: 'Pro, yearly', price: eur(9000) };
 const PRO_YEAR_USDT: Product = { plan: 'Pro, yearly', price: usdt(9600) };
-const TEAM_MONTH: Product = { plan: 'Team, monthly', price: usd(4900) };
+export const TEAM_MONTH: Product = { plan: 'Team, monthly', price: usd(4900) };
 
-function order(
+export function order(
   invoiceId: string,
   customerId: string,
   { plan, price }: Product,
@@ -286,11 +287,11 @@ function paid(id: string, createdAt: string, updatedAt: string): PaymentDraft {
   return { id, createdAt, updatedAt, status: 'paid' };
 }
 
-function failed(id: string, createdAt: string, updatedAt: string): PaymentDraft {
+export function failed(id: string, createdAt: string, updatedAt: string): PaymentDraft {
   return { id, createdAt, updatedAt, status: 'failed' };
 }
 
-function pending(id: string, createdAt: string): PaymentDraft {
+export function pending(id: string, createdAt: string): PaymentDraft {
   return { id, createdAt };
 }
 
@@ -352,9 +353,9 @@ const ORDERS = [...TICKET_ORDERS, ...AFFECTED_ORDERS, ...HEALTHY_ORDERS];
 
 /* ---------- callbacks that our server saved ---------- */
 
-type CallbackDraft = Omit<CallbackRow, 'id'>;
+export type CallbackDraft = Omit<CallbackRow, 'id'>;
 
-function callback(
+export function callback(
   paymentId: string,
   event: string,
   receivedAt: string,
@@ -365,7 +366,7 @@ function callback(
 }
 
 /** Incident B: all four deliveries were refused. Nothing is saved for incident A, the server failed before that. */
-function refused(paymentId: string, amount: CallbackRow['amount'], times: string[]): CallbackDraft[] {
+export function refused(paymentId: string, amount: CallbackRow['amount'], times: string[]): CallbackDraft[] {
   return times.map((time) => callback(paymentId, 'payment.paid', dec22(time), 'rejected', amount));
 }
 
@@ -539,13 +540,13 @@ const LOG = `
 
 const LOG_LINE = /^(\d{2}) ([\d:]{8}) (info|warn|error) +(\w+) +(.+?) \| (.+)$/;
 
-function parseLogLine(line: string, index: number): LogRow {
+function parseLogLine(line: string, index: number, orders: readonly Order[]): LogRow {
   const [, date, time, level, source, message, details] = LOG_LINE.exec(line) ?? [];
   if (!date || !time || !level || !source || !message || !details) throw new Error(`Bad log line: ${line}`);
 
   const paymentId = /\bpayment=(\S+)/.exec(details)?.[1] ?? null;
   const customerId = /\bcustomer=(\S+)/.exec(details)?.[1] ?? null;
-  const payment = ORDERS.flatMap((entry) => entry.payments).find((row) => row.id === paymentId);
+  const payment = orders.flatMap((entry) => entry.payments).find((row) => row.id === paymentId);
   return {
     id: 4001 + index,
     at: day(Number(date))(time),
@@ -558,16 +559,41 @@ function parseLogLine(line: string, index: number): LogRow {
   };
 }
 
-export function demoShop(): ShopData {
+/** A shop as it is written down by hand: orders instead of rows, the log as text. */
+export interface Story {
+  customers: CustomerRow[];
+  tickets: Omit<TicketRow, 'state'>[];
+  orders: Order[];
+  callbacks: CallbackDraft[];
+  log: string;
+}
+
+export const DEMO: Story = {
+  customers: CUSTOMERS,
+  tickets: TICKETS,
+  orders: ORDERS,
+  callbacks: CALLBACKS,
+  log: LOG,
+};
+
+export const demoShop = (): ShopData => shopData(DEMO);
+
+export function shopData({ customers, tickets, orders, callbacks, log }: Story): ShopData {
   return {
-    customers: CUSTOMERS,
-    tickets: TICKETS,
-    invoices: ORDERS.map((entry) => entry.invoice),
-    payments: ORDERS.flatMap((entry) => entry.payments),
-    callbacks: CALLBACKS.toSorted((a, b) => a.receivedAt.localeCompare(b.receivedAt)).map((row, index) => ({
-      id: `cb_${index + 1}`,
-      ...row,
-    })),
-    log: LOG.split('\n').filter(Boolean).map(parseLogLine),
+    customers,
+    tickets,
+    invoices: orders.map((entry) => entry.invoice),
+    payments: orders.flatMap((entry) => entry.payments),
+    callbacks: callbacks
+      .toSorted((a, b) => a.receivedAt.localeCompare(b.receivedAt))
+      .map((row, index) => ({ id: `cb_${index + 1}`, ...row })),
+    log: log
+      .split('\n')
+      .filter(Boolean)
+      .sort((a, b) => timeOf(a).localeCompare(timeOf(b)))
+      .map((line, index) => parseLogLine(line, index, orders)),
   };
 }
+
+/** "23 13:02:10" */
+const timeOf = (line: string) => line.slice(0, 11);

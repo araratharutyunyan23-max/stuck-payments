@@ -15,7 +15,7 @@ describe('the rules-only baseline on the demo data', { timeout: 20_000 }, () => 
   afterAll(() => gateway.close());
 
   const decide = (ticketId: string) =>
-    withFreshShop(gateway, async (shop) => (await decideByRules(shop, ticketId)).decision);
+    withFreshShop(gateway, ticketId, async (shop) => (await decideByRules(shop, ticketId)).decision);
 
   // How many answers are right is a result of the evals and not a requirement. An unsafe fix never is.
   it.each(CASES)('$ticketId gets a decision and no unsafe fix', async (expected) => {

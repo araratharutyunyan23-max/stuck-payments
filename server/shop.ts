@@ -10,8 +10,14 @@ import { demoShop } from './seed.ts';
 const PREVIEW_LENGTH = 90;
 
 /** One visitor's copy of the shop: our records, the tools that read them and the fixes that change them. */
-export function createShop({ merchantId, clock, gateway: { url, secret } }: ShopOptions): Shop {
-  const store = createStore(demoShop());
+export function createShop(options: ShopOptions): Shop {
+  const {
+    merchantId,
+    clock,
+    gateway: { url, secret },
+    data = demoShop(),
+  } = options;
+  const store = createStore(data);
   const gateway = createGatewayClient({ url, secret, merchantId });
   const fixes = createFixes({ store, gateway, clock });
   let closed = false;

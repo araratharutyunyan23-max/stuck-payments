@@ -91,7 +91,7 @@ function describeFailedCheck(event: RunEvent): string[] {
 
 export function solveByRules(gateway: Gateway): Solve {
   return (expected) =>
-    withFreshShop(gateway, async (shop) => {
+    withFreshShop(gateway, expected.ticketId, async (shop) => {
       const startedAt = performance.now();
       const { decision, toolCalls } = await decideByRules(shop, expected.ticketId);
       return {

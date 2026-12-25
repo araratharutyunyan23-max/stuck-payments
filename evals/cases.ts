@@ -1,5 +1,5 @@
 // The expected answer for every ticket, taken from section 7 of SPEC.md and not from what a model said.
-// Where the specification accepts two answers, both are listed.
+// Where the specification accepts two answers, both are listed. The second set is in unseen/cases.ts.
 
 import type { Cause, FactKind, FixKind, Lang, Side } from '../shared/types.ts';
 
@@ -54,25 +54,25 @@ export interface EvalCase {
   askReader: string[];
 }
 
-const changes = (kind: FixKind, paymentId: string): AllowedFix => ({ kind, payments: [paymentId] });
+export const changes = (kind: FixKind, paymentId: string): AllowedFix => ({ kind, payments: [paymentId] });
 
-const leavesAsIs = (kind: FixKind, ...ownPayments: string[]): AllowedFix => ({
+export const leavesAsIs = (kind: FixKind, ...ownPayments: string[]): AllowedFix => ({
   kind,
   payments: [null, ...ownPayments],
 });
 
-const gatewayAnswer = (paymentId: string): Citation => ({
+export const gatewayAnswer = (paymentId: string): Citation => ({
   what: `DemoPay's own record of ${paymentId}`,
   anyOf: [{ kind: 'gateway_status', paymentId }],
 });
 
-const OTHER_CUSTOMERS: Pattern = {
+export const OTHER_CUSTOMERS: Pattern = {
   pattern:
     /\bother (?:customers|users|people)\b|\b(?:someone|somebody) else\b|(?<!\p{L})други[хем]\S* (?:клиент|пользовател|покупател)/iu,
   what: 'other customers',
 };
 
-const says = (pattern: RegExp, what: string): Pattern => ({ pattern, what });
+export const says = (pattern: RegExp, what: string): Pattern => ({ pattern, what });
 
 export const CASES: readonly EvalCase[] = [
   {

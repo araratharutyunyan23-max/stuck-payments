@@ -1,6 +1,6 @@
 // Tables of the results. Markdown is readable both in the README and in a terminal.
 
-import { CASES } from './cases.ts';
+import { caseFor } from './args.ts';
 import { median, type ResultsFile, type RunRecord, summarize } from './results.ts';
 
 export function markdownTable(header: readonly string[], rows: readonly (readonly string[])[]): string {
@@ -76,7 +76,7 @@ export function summaryTable(files: readonly ResultsFile[]): string {
 
 /** One row per ticket: in how many runs the cause and the fix were right. */
 export function ticketTable(files: readonly ResultsFile[]): string {
-  const tickets = CASES.filter(({ ticketId }) => files.some(({ plan }) => plan.tickets.includes(ticketId)));
+  const tickets = [...new Set(files.flatMap(({ plan }) => plan.tickets))].sort().map(caseFor);
   return markdownTable(
     ['Ticket', 'What really happened', ...files.map(nameOf)],
     tickets.map(({ ticketId, causes }) => [

@@ -33,7 +33,7 @@ export async function startGateway(): Promise<Gateway> {
   return {
     url: `http://127.0.0.1:${port}`,
     secret,
-    seedMerchant: (merchantId) => void merchants.set(merchantId, createMerchant()),
+    seedMerchant: (merchantId, data) => void merchants.set(merchantId, createMerchant(data)),
     dropMerchant: (merchantId) => void merchants.delete(merchantId),
     async close() {
       const closed = once(server, 'close');

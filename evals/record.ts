@@ -24,6 +24,7 @@ import { createLiveModel, inParallel, RECORDINGS_DIR } from './harness.ts';
 import { type RecordResult, recordTicket } from './recorder.ts';
 import { markdownTable } from './report.ts';
 import { RESULTS_DIR, writeJson } from './results.ts';
+import { SETS } from './sets.ts';
 
 const LOG_PATH = join(RESULTS_DIR, 'recording-log.json');
 const SOURCES = { cli: 'claude-cli', anthropic: 'anthropic' } as const;
@@ -51,7 +52,9 @@ await runCommand(async (signal) => {
     throw new UsageError(`--via accepts cli and anthropic, not ${via}.`);
   }
   const langs = parseLangs(values.lang);
-  const jobs = parseCases(values.only).flatMap((expected) => langs.map((lang) => ({ expected, lang })));
+  const jobs = parseCases(values.only, SETS.known).flatMap((expected) =>
+    langs.map((lang) => ({ expected, lang })),
+  );
   const parallel = parseCount('parallel', values.parallel);
   const effort = parseEffort(values.effort);
   const model = createLiveModel(via, values.model, effort);

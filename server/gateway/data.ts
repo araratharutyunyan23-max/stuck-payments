@@ -24,14 +24,14 @@ interface Draft extends Partial<Omit<GatewayPayment, 'id' | 'status' | 'amount' 
 // DemoPay repeats a delivery one, four and eleven minutes after the first attempt and then gives up.
 const RETRY_AFTER_SECONDS = [0, 60, 240, 660];
 
-const accepted = (durationMs: number): Delivery['answers'] => [[200, durationMs]];
-const SERVER_ERROR: Delivery['answers'] = [
+export const accepted = (durationMs: number): Delivery['answers'] => [[200, durationMs]];
+export const SERVER_ERROR: Delivery['answers'] = [
   [500, 41],
   [500, 38],
   [500, 44],
   [500, 39],
 ];
-const REFUSED: Delivery['answers'] = [
+export const REFUSED: Delivery['answers'] = [
   [401, 12],
   [401, 11],
   [401, 14],
@@ -131,7 +131,7 @@ export function demoRecords(): GatewayRecord[] {
   ]);
 }
 
-function record(
+export function record(
   id: string,
   status: GatewayStatus,
   amount: GatewayPayment['amount'],
@@ -156,7 +156,7 @@ function record(
   };
 }
 
-function paid(
+export function paid(
   id: string,
   amount: GatewayPayment['amount'],
   createdAt: string,
@@ -185,7 +185,7 @@ function attempts(paymentId: string, { event, at, answers }: Delivery): Delivery
   }));
 }
 
-function numberDeliveries(records: GatewayRecord[]): GatewayRecord[] {
+export function numberDeliveries(records: GatewayRecord[]): GatewayRecord[] {
   const inOrder = records.flatMap((entry) => entry.deliveries).sort((a, b) => a.at.localeCompare(b.at));
   for (const [index, delivery] of inOrder.entries()) delivery.id = `dl_${index + 1}`;
   return records;

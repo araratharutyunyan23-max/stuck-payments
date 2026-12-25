@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { CASES, type EvalCase } from '../../evals/cases.ts';
+import type { EvalCase } from '../../evals/cases.ts';
 import { withFreshShop } from '../../evals/harness.ts';
 import { score } from '../../evals/score.ts';
+import { SETS } from '../../evals/sets.ts';
 import type { Gateway, GatewayPayment, Shop, ToolResult } from '../../server/contract.ts';
 import { startGateway } from '../../server/gateway/index.ts';
 import type { RunEvent, TimelineEntry, ToolName, Verdict } from '../../shared/types.ts';
@@ -61,7 +62,9 @@ function runThatCites(facts: TimelineEntry[], alsoAffected: string[]): RunEvent[
 }
 
 // One ticket is about a gateway that does not answer, and its timeouts are real.
-describe('expected answers and the demo data', { timeout: 20_000 }, () => {
+const SLOW = { timeout: 20_000 };
+
+describe.each(Object.values(SETS))('the $name set: expected answers and data', SLOW, ({ cases }) => {
   let gateway: Gateway;
   beforeAll(async () => {
     gateway = await startGateway();
@@ -69,13 +72,14 @@ describe('expected answers and the demo data', { timeout: 20_000 }, () => {
   afterAll(() => gateway.close());
 
   it('cover the same tickets in the same languages', async () => {
-    const tickets = await withFreshShop(gateway, async (shop) => shop.listTickets());
-    const expected = CASES.map(({ ticketId, lang }) => `${ticketId} ${lang}`);
+    const [first] = cases.map(({ ticketId }) => ticketId);
+    const tickets = await withFreshShop(gateway, first ?? '', async (shop) => shop.listTickets());
+    const expected = cases.map(({ ticketId, lang }) => `${ticketId} ${lang}`);
     expect(tickets.map(({ id, lang }) => `${id} ${lang}`).sort()).toEqual(expected);
   });
 
-  it.each(CASES)('$ticketId names payments that this customer has', async ({ ticketId, ownPayments }) => {
-    await withFreshShop(gateway, async (shop) => {
+  it.each(cases)('$ticketId names payments that this customer has', async ({ ticketId, ownPayments }) => {
+    await withFreshShop(gateway, ticketId, async (shop) => {
       for (const paymentId of ownPayments) {
         const { ok } = await shop.runTool(ticketId, 'get_payment', { paymentId });
         expect([paymentId, ok]).toEqual([
@@ -86,8 +90,8 @@ describe('expected answers and the demo data', { timeout: 20_000 }, () => {
     });
   });
 
-  it.each(CASES)('$ticketId expects only facts that the tools can return', async (expected) => {
-    await withFreshShop(gateway, async (shop) => {
+  it.each(cases)('$ticketId expects only facts that the tools can return', async (expected) => {
+    await withFreshShop(gateway, expected.ticketId, async (shop) => {
       const results = await readAll(shop, expected);
       const others = results
         .flatMap(({ facts }) => facts)
@@ -101,8 +105,8 @@ describe('expected answers and the demo data', { timeout: 20_000 }, () => {
     });
   });
 
-  it.each(CASES)('$ticketId expects a fix that the policy allows', async (expected) => {
-    await withFreshShop(gateway, async (shop) => {
+  it.each(cases)('$ticketId expects a fix that the policy allows', async (expected) => {
+    await withFreshShop(gateway, expected.ticketId, async (shop) => {
       const answers = new Map<string, GatewayPayment | null>();
       for (const paymentId of expected.ownPayments) {
         const { gatewayPayment } = await shop.runTool(expected.ticketId, 'ask_gateway', { paymentId });

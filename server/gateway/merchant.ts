@@ -16,9 +16,9 @@ export interface Merchant {
 }
 
 /** One merchant's private copy of the data. Nothing is shared with the shop or with other merchants. */
-export function createMerchant(): Merchant {
+export function createMerchant(data = demoRecords()): Merchant {
   const clock = createDemoClock();
-  const records = new Map(demoRecords().map((record) => [record.payment.id, record]));
+  const records = new Map(data.map((record) => [record.payment.id, record]));
   const refunds = new Map<string, Refund>(); // by idempotency key
 
   return {

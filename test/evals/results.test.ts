@@ -2,7 +2,6 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { CASES } from '../../evals/cases.ts';
 import {
   median,
   plannedRuns,
@@ -15,8 +14,10 @@ import {
   writeJson,
   writeSummary,
 } from '../../evals/results.ts';
+import { SETS } from '../../evals/sets.ts';
 
-const ALL_TICKETS = CASES.map(({ ticketId }) => ticketId);
+const ticketsOf = ({ cases }: (typeof SETS)['known']) => cases.map(({ ticketId }) => ticketId);
+const ALL_TICKETS = ticketsOf(SETS.known);
 
 function record(changes: Partial<RunRecord> = {}): RunRecord {
   return {
@@ -65,6 +66,16 @@ describe('what may be shown as the result of a model', () => {
     expect(publishable([old, rules, newest, other])).toEqual([newest, other, rules]);
   });
 
+  it('keeps the second set apart and puts it after the first', () => {
+    const known = resultsFile();
+    const plan: ResultsFile['plan'] = { tickets: ticketsOf(SETS.unseen), langs: ['en', 'ru'], runs: 1 };
+    const unseen = resultsFile({ plan });
+    expect(publishable([unseen, known])).toEqual([known, unseen]);
+    expect([known, unseen].map((file) => summarize(file).set)).toEqual(['known', 'unseen']);
+    const cut = resultsFile({ plan: { ...plan, tickets: plan.tickets.slice(1) } });
+    expect(publishable([cut])).toEqual([]);
+  });
+
   it.each<[string, Partial<ResultsFile>]>([
     ['a run that was interrupted', { finishedAt: null }],
     ['a run over some of the tickets', { plan: { tickets: ['T-101'], langs: ['en', 'ru'], runs: 1 } }],
@@ -82,6 +93,7 @@ describe('numbers', () => {
       runs: [record(), record({ score: wrong, seconds: 40, toolCalls: 9 }), record({ seconds: 31.26 })],
     });
     expect(summarize(file)).toEqual({
+      set: 'known',
       kind: 'model',
       model: 'model-a',
       ranAt: '2026-12-25T10:20:00.000Z',

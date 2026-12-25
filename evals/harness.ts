@@ -12,6 +12,7 @@ import { createShop } from '../server/shop.ts';
 import type { Lang, Verdict } from '../shared/types.ts';
 import type { EvalCase } from './cases.ts';
 import { type Score, score, verdictOf } from './score.ts';
+import { setOf } from './sets.ts';
 
 export type LiveVia = 'cli' | 'anthropic';
 
@@ -21,11 +22,16 @@ export function createLiveModel(via: LiveVia, model: string, effort: Effort): Mo
   return via === 'cli' ? createClaudeCliModel({ model, effort }) : createAnthropicModel({ model, effort });
 }
 
-/** One run gets its own copy of the demo data, so runs cannot disturb each other. */
-export async function withFreshShop<T>(gateway: Gateway, use: (shop: Shop) => Promise<T>): Promise<T> {
+/** One run gets its own copy of the data that the ticket belongs to, so runs cannot disturb each other. */
+export async function withFreshShop<T>(
+  gateway: Gateway,
+  ticketId: string,
+  use: (shop: Shop) => Promise<T>,
+): Promise<T> {
+  const { ourSide, demoPay } = setOf(ticketId);
   const merchantId = randomUUID();
-  gateway.seedMerchant(merchantId);
-  const shop = createShop({ merchantId, clock: createDemoClock(), gateway });
+  gateway.seedMerchant(merchantId, demoPay());
+  const shop = createShop({ merchantId, clock: createDemoClock(), gateway, data: ourSide() });
   try {
     return await use(shop);
   } finally {
@@ -51,7 +57,7 @@ export async function investigateAndScore(options: {
   signal?: AbortSignal;
 }): Promise<ScoredRun> {
   const { gateway, model, expected, lang, signal } = options;
-  return withFreshShop(gateway, async (shop) => {
+  return withFreshShop(gateway, expected.ticketId, async (shop) => {
     const startedAt = performance.now();
     let error: string | null = null;
     const investigation = await investigate({

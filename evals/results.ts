@@ -7,8 +7,8 @@ import type { Effort } from '../server/agent/models/anthropic.ts';
 import type { Tokens } from '../server/contract.ts';
 import type { EvalSummary, Lang } from '../shared/types.ts';
 import { LANGS } from './args.ts';
-import { CASES } from './cases.ts';
 import type { Decision, Score } from './score.ts';
+import { SETS, type SetName, setOf } from './sets.ts';
 
 export const RESULTS_DIR = fileURLToPath(new URL('./results/', import.meta.url));
 export const RULES_ONLY = 'rules only';
@@ -94,19 +94,27 @@ export function readResults(dir = RESULTS_DIR): { path: string; file: ResultsFil
 /* ---------- numbers ---------- */
 
 /**
- * The files that may be shown as the result of a model: the newest finished run over all tickets and both languages.
+ * The files that may be shown as the result of a model: the newest finished run over a whole set in both languages.
  * A run over two tickets says little, and a replay of recordings says nothing: only right answers are recorded.
  */
 export function publishable(files: readonly ResultsFile[]): ResultsFile[] {
   const newest = new Map<string, ResultsFile>();
   for (const file of files) {
-    if (file.via !== 'recorded' && file.finishedAt && coversEverything(file)) newest.set(file.model, file);
+    if (file.via === 'recorded' || !file.finishedAt || !coversItsSet(file)) continue;
+    newest.set(`${setNameOf(file)} ${file.model}`, file);
   }
-  return [...newest.values()].sort((a, b) => Number(a.via === 'rules') - Number(b.via === 'rules'));
+  const place = (file: ResultsFile) => (setNameOf(file) === 'known' ? 0 : 2) + (file.via === 'rules' ? 1 : 0);
+  return [...newest.values()].sort((a, b) => place(a) - place(b));
 }
 
-function coversEverything({ plan, via }: ResultsFile): boolean {
-  const allTickets = CASES.every(({ ticketId }) => plan.tickets.includes(ticketId));
+/** All tickets of a file come from one set, the options of the program see to it. */
+export function setNameOf({ plan }: ResultsFile): SetName {
+  return setOf(plan.tickets[0] ?? '').name;
+}
+
+function coversItsSet(file: ResultsFile): boolean {
+  const { plan, via } = file;
+  const allTickets = SETS[setNameOf(file)].cases.every(({ ticketId }) => plan.tickets.includes(ticketId));
   // The rules do not write texts, so the language of the interface changes nothing for them.
   const allLangs = via === 'rules' || LANGS.every((lang) => plan.langs.includes(lang));
   return allTickets && allLangs;
@@ -118,6 +126,7 @@ export function summarize(file: ResultsFile): EvalSummary {
   const answered = runs.filter(({ broken }) => !broken);
   const isModel = file.via !== 'rules';
   return {
+    set: setNameOf(file),
     kind: isModel ? 'model' : 'rules',
     model: file.model,
     ranAt: file.finishedAt ?? file.startedAt,

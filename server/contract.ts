@@ -18,6 +18,8 @@ import type {
   ToolName,
   Verdict,
 } from '../shared/types.ts';
+import type { ShopData } from './db.ts';
+import type { GatewayRecord } from './gateway/data.ts';
 
 export interface Clock {
   now(): Date;
@@ -99,7 +101,8 @@ export interface GatewayClient {
 export interface Gateway {
   url: string; // http://127.0.0.1:<port>
   secret: string; // for signing, new on every start
-  seedMerchant(merchantId: string): void; // every copy of the demo data is a merchant of its own
+  /** Every copy of the demo data is a merchant of its own. Only the evals bring other data. */
+  seedMerchant(merchantId: string, data?: GatewayRecord[]): void;
   dropMerchant(merchantId: string): void;
   close(): Promise<void>;
 }
@@ -144,6 +147,7 @@ export interface ShopOptions {
   merchantId: string; // DemoPay has to know it before the first request
   clock: Clock;
   gateway: { url: string; secret: string };
+  data?: ShopData; // only the evals bring their own, a visitor gets the demo data
 }
 
 export interface Shop {

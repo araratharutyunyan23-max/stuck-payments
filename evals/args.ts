@@ -2,7 +2,8 @@
 
 import { EFFORTS, type Effort } from '../server/agent/models/anthropic.ts';
 import type { Lang } from '../shared/types.ts';
-import { CASES, type EvalCase } from './cases.ts';
+import type { EvalCase } from './cases.ts';
+import { SETS, type SetName, setOf, type TicketSet } from './sets.ts';
 
 /** Shown to the person as it is, without a stack trace. */
 export class UsageError extends Error {}
@@ -14,15 +15,25 @@ export const LANGS: readonly Lang[] = ['en', 'ru'];
 
 const list = (value: string) => [...new Set(value.split(',').map((item) => item.trim()))].filter(Boolean);
 
-export function parseCases(value: string | undefined): readonly EvalCase[] {
-  if (value === undefined) return CASES;
-  return list(value).map((id) => caseFor(id));
+export function parseSet(value: string): TicketSet {
+  if (!Object.hasOwn(SETS, value)) {
+    throw new UsageError(`--set accepts ${Object.keys(SETS).join(' and ')}, not ${value}.`);
+  }
+  return SETS[value as SetName];
 }
 
+export function parseCases(value: string | undefined, { name, cases }: TicketSet): readonly EvalCase[] {
+  if (value === undefined) return cases;
+  return list(value).map((id) => {
+    const expected = cases.find(({ ticketId }) => ticketId === id);
+    if (!expected) throw new UsageError(`There is no ticket ${id} in the set "${name}".`);
+    return expected;
+  });
+}
+
+/** From either set. */
 export function caseFor(ticketId: string): EvalCase {
-  const expected = CASES.find((item) => item.ticketId === ticketId);
-  if (!expected) throw new UsageError(`There is no ticket ${ticketId}. Tickets go from T-101 to T-115.`);
-  return expected;
+  return setOf(ticketId).cases.find((item) => item.ticketId === ticketId) as EvalCase;
 }
 
 export function parseLangs(value: string | undefined): readonly Lang[] {

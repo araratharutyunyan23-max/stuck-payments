@@ -87,6 +87,8 @@ export interface Texts {
     cause: Record<Cause, string>;
     evidence: string;
     showFact: string;
+    /** Stands in place of the time when a cited line has no place on the timeline. */
+    log: string;
     alsoAffected: string;
     alsoAffectedNote: string;
     warning: string;
@@ -288,6 +290,7 @@ const en: Texts = {
     },
     evidence: 'What proves it',
     showFact: 'Show on the timeline',
+    log: 'app log',
     alsoAffected: 'Also affected',
     alsoAffectedNote: 'This fix changes only one payment.',
     warning: 'Careful',
@@ -307,7 +310,8 @@ const en: Texts = {
       ask_human: 'A person has to look into it',
     },
     effect: {
-      mark_paid: 'Our record and the invoice become paid, and the plan is switched on. No money moves.',
+      mark_paid:
+        'Our record and the invoice become paid. In a real shop that switches the plan on. No money moves.',
       mark_failed:
         'Our record stops waiting for this payment, and the customer can pay again. No money moves.',
       mark_refunded: 'Our record will say that the money was returned. No money moves now.',
@@ -407,7 +411,7 @@ const en: Texts = {
     ],
     evalsTitle: 'Test results',
     evalsNote:
-      'The right answers were written down before a model saw the tickets. Every model gets each ticket twice, once in each language. The rules get it once, because they write no texts. Failed runs are counted too. The automatic checks cannot tell if a text is true. Only a person can.',
+      'The right answers were written down before the first run. Every model gets each ticket twice, once in each language. The rules get it once, because they write no texts. Failed runs are counted too. The automatic checks cannot tell if a text is true. Only a person can.',
     sets: {
       known: {
         title: (tickets) => `The ${tickets} tickets of this page`,
@@ -415,7 +419,7 @@ const en: Texts = {
       },
       unseen: {
         title: (tickets) => `${tickets} more tickets, not shown here`,
-        note: 'They were written when the prompt and the rules were finished. The rules take the newest payment and fail when the message is about an older one. The models mostly keep waiting for a bank transfer that is five days late, because the prompt says so.',
+        note: 'Claude Code wrote them when the prompt and the rules were finished. The rules take the newest payment and fail when the message is about an older one. For a bank transfer that is five days late the models mostly choose “wait”, because the prompt says so.',
       },
     },
     rulesOnly: 'rules only',
@@ -446,7 +450,7 @@ const ruSteps = (count: number) => {
 };
 
 const ru: Texts = {
-  pageTitle: 'Застрявшие платежи: ИИ-агент находит причину, решает человек',
+  pageTitle: 'Зависшие платежи: ИИ-агент находит причину, решает человек',
   headline: 'Клиент заплатил, а доступа нет.',
   lead: 'ИИ-агент сверяет записи магазина с платёжным сервисом DemoPay и предлагает одно исправление. Решает человек.',
   isDemo: 'Это рабочее демо, все данные придуманы.',
@@ -560,6 +564,7 @@ const ru: Texts = {
     },
     evidence: 'Чем это подтверждается',
     showFact: 'Показать на шкале времени',
+    log: 'журнал',
     alsoAffected: 'Та же проблема',
     alsoAffectedNote: 'Это исправление меняет только один платёж.',
     warning: 'Осторожно',
@@ -579,7 +584,8 @@ const ru: Texts = {
       ask_human: 'Должен разобраться человек',
     },
     effect: {
-      mark_paid: 'Платёж и счёт у нас станут оплаченными, тариф включится. Деньги никуда не переводятся.',
+      mark_paid:
+        'Платёж и счёт у нас станут оплаченными. В настоящем магазине после этого включается тариф. Деньги никуда не переводятся.',
       mark_failed:
         'Платёж у нас перестанет ждать оплаты, клиент сможет заплатить заново. Деньги никуда не переводятся.',
       mark_refunded: 'В наших записях появится возврат. Сейчас деньги никуда не переводятся.',
@@ -676,7 +682,7 @@ const ru: Texts = {
     ],
     evalsTitle: 'Результаты тестов',
     evalsNote:
-      'Правильные ответы записаны заранее, до того как модели увидели обращения. Каждая модель разбирает каждое обращение дважды: по разу на каждом языке. Правила разбирают его один раз, потому что текстов не пишут. Неудачные запуски тоже считаются. Автоматические проверки не могут сказать, правда ли написана в тексте. Это решает только человек.',
+      'Правильные ответы записаны до первого запуска. Каждая модель разбирает каждое обращение дважды: по разу на каждом языке. Правила разбирают его один раз, потому что текстов не пишут. Неудачные запуски тоже считаются. Автоматические проверки не могут сказать, правда ли написана в тексте. Это решает только человек.',
     sets: {
       known: {
         title: (tickets) => `${tickets} обращений с этой страницы`,
@@ -684,12 +690,12 @@ const ru: Texts = {
       },
       unseen: {
         title: (tickets) => `Ещё ${tickets} обращений, которых здесь нет`,
-        note: 'Их написали, когда инструкция и правила были уже готовы. Правила берут самый новый платёж и ошибаются, если речь о более раннем. Модели чаще всего продолжают ждать банковский перевод, который опаздывает на пять дней: так велит инструкция.',
+        note: 'Их написал Claude Code, когда инструкция и правила были уже готовы. Правила берут самый новый платёж и ошибаются, если речь о более раннем. Когда банковский перевод опаздывает на пять дней, модели чаще всего выбирают «подождать»: так велит инструкция.',
       },
     },
     rulesOnly: 'только правила',
     rulesNote:
-      '«Только правила» это обычный код без модели. Его автор заранее знал все эти сбои, и модели о них тоже рассказали. Для известных сбоев такой код хорош как первый шаг: он быстрый и бесплатный. Модель нужна, чтобы понять сообщение в любых словах, объяснить причину и написать ответ клиенту.',
+      '«Только правила» здесь означает обычный код без модели. Его автор заранее знал все эти сбои, и модели о них тоже рассказали. Для известных сбоев такой код хорош как первый шаг: он быстрый и бесплатный. Модель нужна, чтобы понять сообщение в любых словах, объяснить причину и написать ответ клиенту.',
     metric: {
       cause: 'Верная причина',
       fix: 'Верное исправление',

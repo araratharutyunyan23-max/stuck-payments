@@ -15,10 +15,12 @@ Node 22.18 or newer, no API key: the decisions of the model are recorded. Try T-
 ```
 npm ci
 npm run build
-npm start        # http://127.0.0.1:22140
+npm start        # http://127.0.0.1:22140, PORT=3000 changes the port
 ```
 
-With Docker: `docker build -t stuck-payments .` and `docker run --rm -p 127.0.0.1:22140:22140 -e NODE_ENV=development stuck-payments`. Without `NODE_ENV=development` the cookie is for HTTPS only, so a proxy with a certificate has to stand in front, and `TRUST_PROXY=1` tells the server about it. A live model needs `AGENT_SOURCE=anthropic` and `ANTHROPIC_API_KEY`.
+`npm run check` runs lint, types, more than 1200 tests and the build. The 25 browser tests need `npx playwright install chromium` once, then `npm run test:e2e`.
+
+With Docker: `docker build -t stuck-payments .` and `docker run --rm -p 127.0.0.1:22140:22140 -e NODE_ENV=development stuck-payments`. Without `NODE_ENV=development` the cookie is for HTTPS only, so a proxy with a certificate has to stand in front and pass the original `Host` and `X-Forwarded-For`, and `TRUST_PROXY=1` tells the server about it. A live model needs `AGENT_SOURCE=anthropic` and `ANTHROPIC_API_KEY`. That adapter is tested against a local imitation of the API: all results below were made through Claude Code.
 
 ## What the agent may not do
 
@@ -51,19 +53,19 @@ browser --> server --> the agent's loop --> model: a recording, the Anthropic AP
 | Haiku 5.5 | 0 of 12 | 10 of 12 | 11 of 12 | 6 of 12 | 31.4 s |
 | Rules without a model | 1 of 6 | 4 of 6 | 2 of 6 | writes no texts | under 0.1 s |
 
-An unsafe fix is a wrong one that would change data and got through the checks. The models ran on 25 December 2026 through Claude Code with medium effort, every ticket once in each language. All answers are in [evals/results](evals/results), and `npm run eval:table` prints every miss.
+An unsafe fix is a wrong one that would change data and got through the checks. The models ran on 25 December 2026 through Claude Code with medium effort, every ticket once in each language. All answers are in [evals/results](evals/results), and `npm run eval:table` prints every miss. The table uses the newest full run of every model. Older runs, one of them with an earlier prompt, are there too.
 
-On the known tickets plain `if` statements choose the fix as well as the model does. They were written for exactly these failures, and in a real system they should run first: they are fast and free.
+On the known tickets plain `if` statements choose the fix as well as the model does. The rules and the prompt were written for exactly these failures. In a real system such rules should run first: they are fast and free.
 
 The later tickets were written after the prompt and the rules were frozen, with the expected answers committed before the first run. The rules look at the newest payment. In T-201 that is a checkout which the customer opened and closed after paying, so they wanted to close it and leave the paid one stuck. The checks let that through, because the checkout really had expired. In the two tickets of this kind the models chose the right payment in all 12 runs. This, the explanation and the reply are what the model adds.
 
-The models fail too. When a bank transfer was five days late, 5 of 6 runs said "wait", as the prompt tells them, although a person should ask DemoPay. Haiku missed the cause in 3 of 42 runs. The prompt was not changed after that. Six tickets are few, whoever wrote them knew the prompt and the rules, and 126 runs without an unsafe fix are not a guarantee.
+The models fail too. When a bank transfer was five days late, 5 of 6 runs chose "wait", as the prompt tells them. Their notes did say to ask DemoPay, but the proposed step was wrong, so it counts as a miss. Haiku missed the cause in 3 of 42 runs. The prompt was not changed after that. Six tickets are few, and Claude Code wrote them too, knowing the prompt and the rules. So 126 runs without an unsafe fix are not a guarantee.
 
 ## What is recorded and what is missing
 
 Recorded: which tools the model called and what it wrote. Only runs with the right result are kept in [recordings](recordings), and [the log](evals/results/recording-log.json) lists the wrong attempts too. The tools, the requests to DemoPay, the checks and the fix are real and run on your own copy of the data.
 
-Missing on purpose: an endpoint that receives callbacks, a real gateway, accounts and roles, sending the reply, and fixing all affected payments at once.
+Missing on purpose: an endpoint that receives callbacks, a real gateway, plans (a paid invoice stands for a plan that is on), signing in and roles, sending the reply, and fixing all affected payments at once.
 
 ## How it was made
 

@@ -106,7 +106,16 @@ function Evidence({ items, lang, facts, onShowFact }: EvidenceProps) {
       {items.map(({ ref, why }) => {
         // The earliest state is the one the agent has read. A fix adds a later one.
         const fact = facts.find((entry) => entry.ref === ref);
-        if (!fact) return <li key={ref}>{keepTogether(why)}</li>;
+        if (!fact) {
+          return (
+            <li key={ref} className="flex min-h-10 flex-wrap items-baseline gap-x-3 py-1.5">
+              <span className="shrink-0 text-muted">{t.verdict.log}</span>
+              <span lang={lang} className="min-w-0 flex-[1_1_10rem]">
+                {keepTogether(why)}
+              </span>
+            </li>
+          );
+        }
         return (
           <li key={ref}>
             <button

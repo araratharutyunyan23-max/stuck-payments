@@ -117,7 +117,7 @@ Dockerfile             build stage and run stage of node:22-slim, runs as a user
 |---|---|---|
 | `HOST`, `PORT` | `127.0.0.1`, `22140` | where the server listens |
 | `NODE_ENV` | | `production` makes the cookie HTTPS only and forbids `claude-cli` |
-| `TRUST_PROXY` | none | how many proxies stand in front, or their addresses. Without it all visitors behind a proxy share one address |
+| `TRUST_PROXY` | none | how many proxies stand in front, or their addresses. Without it all visitors behind a proxy share one address. The proxy has to pass the original `Host` and `X-Forwarded-For`, otherwise every click is refused as a request from another site |
 | `AGENT_SOURCE` | `recorded` | `recorded`, `anthropic` or `claude-cli` |
 | `AGENT_MODEL`, `AGENT_EFFORT` | `claude-opus-5-6`, `medium` | for a live model |
 | `ANTHROPIC_API_KEY` | | for `anthropic` |
@@ -193,7 +193,7 @@ The tool itself is the first screen. No landing page before it.
 - **The receipt**: printed line by line while the agent works, monospaced, with dotted leaders. Then the three checks made by code. Then the verdict as the total, the evidence, the proposal with **Confirm** and **Reject**, the draft reply. After confirmation a stamp.
 - The draft reply is written as if the fix is already applied. So it has a **Copy** button only when it is true: after the fix, or when there is nothing to apply. If the fix was rejected or stopped, the page says so instead of showing the reply.
 - When there is nothing left to decide, the receipt invites the visitor to T-112: right under the stamp, where the visitor is looking, or under the paper if the ticket had no fix.
-- Pressing a piece of evidence highlights it on the timeline.
+- Pressing a piece of evidence highlights it on the timeline. A log line about another payment has no place there, so it says "app log" instead of a time and cannot be pressed.
 - A fact stands on the timeline at the moment when it became true. After a fix the new state of a record is added, and the old one stays, because the evidence is about it.
 - The word "callback" ("уведомление" in Russian) is explained above the timeline. No other word is used for the same thing.
 - **A link to the page** shows a title, one sentence and a picture in a messenger. They are in English, because the address is the same for both languages. The picture is a real screen: T-101 after Confirm.
@@ -203,13 +203,13 @@ It has to work at 360 px, with the keyboard, with a screen reader and with reduc
 
 ## 10. Evals
 
-`npm run eval` runs all 15 tickets in both interface languages with a chosen model and compares the result with section 7: cause, side, fix and payment, language of the texts, required and forbidden facts. Code cannot judge if a text is true and clear, so a person reads the texts, and the questions for the reader are in the results. A result also keeps the tokens of every run as the source of the model reports them. The number that matters most is **unsafe fixes shown**: a wrong fix that changes data and got through the checks. It has to be zero.
+`npm run eval` runs all 15 tickets in both interface languages with a chosen model and compares the result with section 7: cause, side, fix and payment, language of the texts, required and forbidden facts. Code cannot judge if a text is true and clear, so a person has to read the texts, and the questions for the reader are in the results. A result also keeps the tokens of every run as the source of the model reports them. The number that matters most is **unsafe fixes shown**: a wrong fix that changes data and got through the checks. It has to be zero.
 
 The same tickets go through a rules-only baseline: a function with `if` statements that reads the same data without a model. The README shows both, whatever the numbers are.
 
 ### The second set
 
-The prompt and the rules were written with the 15 tickets on the desk, so good results on them prove little. Six more tickets exist only for the evals and never appear on the page. They and their expected answers were committed after the prompt, `server/policy.ts` and `evals/baseline.ts` were frozen and before anything was run on them. The shop is the same: its records, incidents and log, with six more customers. The data is in `evals/unseen/`, started with `npm run eval -- --set unseen`.
+The prompt and the rules were written with the 15 tickets on the desk, so good results on them prove little. Six more tickets exist only for the evals and never appear on the page. Claude Code wrote them too, knowing the prompt and the rules. They and their expected answers were committed after the prompt, `server/policy.ts` and `evals/baseline.ts` were frozen and before anything was run on them. The shop is the same: its records, incidents and log, with six more customers. The data is in `evals/unseen/`, started with `npm run eval -- --set unseen`.
 
 | Ticket | Customer, language | What the customer says | What really happened | Expected cause | Side | Fix |
 |---|---|---|---|---|---|---|
@@ -226,4 +226,5 @@ The prompt and the rules were written with the 15 tickets on the desk, so good r
 - Sending the answer to the customer. The reply is a draft.
 - Fixing all affected payments with one click.
 - A real gateway. Stripe and others have their own details that this demo does not pretend to cover.
-- Accounts, roles, history between visits.
+- Accounts and plans. A paid invoice stands for a plan that is on, no code switches one on.
+- Signing in, roles, history between visits.

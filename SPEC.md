@@ -126,6 +126,8 @@ Dockerfile             build stage and run stage of node:22-slim, runs as a user
 
 **Security.** Content Security Policy without inline scripts, no third-party requests at all (fonts are served from here), JSON bodies up to 10 KB, POST only from the same origin, no HTML from data. Errors never show a stack trace.
 
+**The public copy** is at https://stuck-payments.aharutyunyan.dev. It is the image from the Dockerfile behind Caddy, which holds the certificate. It plays recordings, has no key, cannot reach the internet and has a read-only file system.
+
 ## 6. The seven tools
 
 All return `{ ok, data, facts, lines, summary }`. Only `data` goes to the model, as compact JSON where every row has its `ref`.
@@ -194,6 +196,7 @@ The tool itself is the first screen. No landing page before it.
 - Pressing a piece of evidence highlights it on the timeline.
 - A fact stands on the timeline at the moment when it became true. After a fix the new state of a record is added, and the old one stays, because the evidence is about it.
 - The word "callback" ("уведомление" in Russian) is explained above the timeline. No other word is used for the same thing.
+- **A link to the page** shows a title, one sentence and a picture in a messenger. They are in English, because the address is the same for both languages. The picture is a real screen: T-101 after Confirm.
 - **Below**: how it works, what is real and what is recorded, what the agent may not do, results of the evals.
 
 It has to work at 360 px, with the keyboard, with a screen reader and with reduced motion. No third-party requests.

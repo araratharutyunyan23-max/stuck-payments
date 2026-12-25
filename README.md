@@ -4,6 +4,8 @@
 
 A customer paid and the account is still Free. An AI agent reads the shop's records, the log and the payment gateway, finds out why and proposes one fix; code decides if the fix is allowed, and a person confirms it. The shop, the gateway and all customers are made up.
 
+**Open it: https://stuck-payments.aharutyunyan.dev**
+
 <img src="docs/t-101.png" width="560" alt="Ticket T-101 after Confirm: four callbacks that did not arrive, the proposed fix, the stamp and the draft reply">
 
 ## Run it
@@ -65,4 +67,4 @@ Missing on purpose: an endpoint that receives callbacks, a real gateway, account
 
 ## How it was made
 
-Claude Code wrote the code, the texts and the tests. The author set the tasks and the rules and decided what stays. [SPEC.md](SPEC.md) came before the code, and [CLAUDE.md](CLAUDE.md) has the rules that Claude Code works by. License: [MIT](LICENSE).
+Claude Code wrote the code, the texts and the tests. Ararat Harutyunyan is responsible for what is published here. [SPEC.md](SPEC.md) came before the code, and [CLAUDE.md](CLAUDE.md) has the rules that Claude Code works by. License: [MIT](LICENSE).

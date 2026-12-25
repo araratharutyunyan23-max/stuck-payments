@@ -8,8 +8,8 @@ import type {
   Clock,
   DeliveryAttempt,
   GatewayClient,
+  GatewayError,
   GatewayPayment,
-  GatewayResult,
   InvoiceRow,
   PaymentRow,
   ToolDefinition,
@@ -44,7 +44,6 @@ export interface ToolContext {
 }
 
 type Input = Record<string, unknown>;
-type GatewayError = Extract<GatewayResult<unknown>, { ok: false }>['error'];
 
 const MAX_LOG_LINES = 30;
 
@@ -82,7 +81,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   },
   {
     name: 'read_app_log',
-    description: `Reads our application log between two times, oldest line first, at most ${MAX_LOG_LINES} lines. All times are UTC. Lines about payments of other customers show only the payment id. "total" says how many lines match: if it is larger than the number of lines you got, narrow the time range or use "contains". An empty list means that nothing matching was logged in this range. logStartsAt is the oldest line we still have. Useful a few minutes around a moment you know from another tool, because releases, configuration changes and errors that explain a failure are written here.`,
+    description: `Reads our application log between two times, oldest line first, at most ${MAX_LOG_LINES} lines. All times are UTC. Lines about other customers have no payment id and no details. "total" says how many lines match: if it is larger than the number of lines you got, narrow the time range or use "contains". An empty list means that nothing matching was logged in this range. logStartsAt is the oldest line we still have. Useful a few minutes around a moment you know from another tool, because releases, configuration changes and errors that explain a failure are written here.`,
     inputSchema: {
       type: 'object',
       properties: {
@@ -279,7 +278,7 @@ function getPayment(payment: PaymentRow, { store }: ToolContext): ToolResult {
     lines: [line, invoiceLine(invoice), ...nextAttemptsAt.slice(0, 2).map(nextAttemptLine)],
     summary: {
       en: `Our record of ${id}: ${line.value.en}.`,
-      ru: `Наша запись о ${id}: ${line.value.ru}.`,
+      ru: `Платёж ${id} у нас: ${line.value.ru}.`,
     },
   };
 }
@@ -377,15 +376,14 @@ function readAppLog(input: Input, { store, customerId }: ToolContext): ToolResul
   };
 }
 
-/** Names, emails and invoice ids are only in the details, and the details of other customers are left out. */
+/** The message of a line never says who it is about. That is in the payment id and the details. */
 function logText(
   { source, message, paymentId, details, customerId: owner }: LogRow,
   customerId: string,
 ): string {
   const isForeign = owner !== null && owner !== customerId;
-  return [`${source}:`, message, paymentId && `payment=${paymentId}`, isForeign ? null : details]
-    .filter(Boolean)
-    .join(' ');
+  const about = isForeign ? [] : [paymentId && `payment=${paymentId}`, details];
+  return [`${source}:`, message, ...about].filter(Boolean).join(' ');
 }
 
 const SYSTEM_CHANGES = ['release', 'migration', 'config'];
@@ -433,13 +431,16 @@ function findSameSymptom(payment: PaymentRow, { store }: ToolContext): ToolResul
 const GATEWAY_ERROR: Record<GatewayError, Localized> = {
   timeout: { en: 'did not answer in time', ru: 'не ответил вовремя' },
   unavailable: { en: 'cannot be reached', ru: 'недоступен' },
+  bad_answer: { en: 'gave an answer that cannot be used', ru: 'дал ответ, которому нельзя верить' },
   refused: { en: 'refused our request', ru: 'отклонил наш запрос' },
   not_found: { en: 'does not know this payment', ru: 'не знает такого платежа' },
 };
 
 async function askGateway(payment: PaymentRow, context: ToolContext): Promise<ToolResult> {
   const answer = await context.gateway.getPayment(payment.id);
-  if (!answer.ok) return gatewayFailed(payment.id, answer.error, context.clock);
+  if (!answer.ok) {
+    return { ...gatewayFailed(payment.id, answer.error, context.clock), gatewayPayment: null };
+  }
 
   const line = gatewayLine(answer.value);
   return {

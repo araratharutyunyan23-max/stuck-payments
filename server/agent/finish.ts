@@ -25,14 +25,14 @@ export const SIDES: Record<Side, string> = {
   our_system: 'our code, configuration or release caused it',
   gateway: 'DemoPay caused it or does not answer',
   customer: 'it comes from what the customer, their bank, card or wallet did',
-  nobody: 'everything worked as it should, or events simply crossed in time',
+  nobody: 'everything worked as it should, or the payment was already on its way when something changed',
   unknown: 'the facts do not say',
 };
 
 export const FIXES: Record<FixKind, string> = {
   mark_paid: 'our payment and its invoice become paid and the plan is switched on',
-  mark_failed: 'our stuck payment is closed as failed, no money moves, the customer can pay again',
-  mark_refunded: 'our payment becomes refunded, no money moves',
+  mark_failed: 'our stuck payment is closed as failed, nothing is charged, the customer can pay again',
+  mark_refunded: 'our record becomes refunded, DemoPay is not asked to return anything',
   refund: 'DemoPay returns the money of this payment to the customer',
   none: 'nothing has to be done',
   wait: 'nothing can be done now, the next step comes by itself or later',
@@ -57,7 +57,7 @@ const object = (properties: Record<string, unknown>) => ({
 });
 
 export const VERDICT_SCHEMA: Record<string, unknown> = object({
-  paymentId: nullableText('The payment this case is about, for example "p_12". Null if there is none.'),
+  paymentId: nullableText('The payment of the customer that the case is about. Null only if there is none.'),
   cause: oneOf(CAUSES, 'Why the payment is in this state.'),
   side: oneOf(SIDES, 'Where the cause is.'),
   whatHappened: text('Two to four plain sentences in the interface language, at most 900 characters.'),
